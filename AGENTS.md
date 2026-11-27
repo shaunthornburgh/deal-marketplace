@@ -87,13 +87,17 @@ explicit-only `autopilot` and `continuous`.
 
 ## Commands
 
-Run everything from the repo root with Docker Compose (Postgres + FastAPI + Nuxt):
+Run everything from the repo root with Docker Compose (Postgres, FastAPI, Nuxt, Mailpit):
 
 - Dev stack: `docker compose up --build`
   - Frontend: http://localhost:3000
   - Backend: http://localhost:8000 (health: `/health`, API docs: `/docs`)
+  - Mailpit (catches all outgoing email): http://localhost:8025
   - Postgres: `localhost:5433` (user/password/db `deal`)
+- After changing frontend dependencies: `docker compose up --build -V` (renews the
+  container's anonymous `node_modules` volume)
 - Stop stack: `docker compose down`
+- Create the first operator: `docker compose exec backend python -m app.cli create-operator --email <email> --name <name>`
 
 Frontend (`frontend/`, npm, run inside the folder or the `frontend` container):
 
@@ -105,7 +109,9 @@ Frontend (`frontend/`, npm, run inside the folder or the `frontend` container):
 Backend (`backend/`, pip with `requirements.txt`):
 
 - Dev server: `uvicorn app.main:app --reload --port 8000`
-- Migrations: Alembic is installed but not initialised yet (no `alembic.ini`).
+- Migrations run automatically when the Compose backend starts.
+  - Apply: `docker compose exec backend alembic upgrade head`
+  - New revision: `docker compose exec backend alembic revision --autogenerate -m "<message>"`
 
 No lint, format, typecheck, or test commands are configured yet, for either
 app, so there is no test gate.

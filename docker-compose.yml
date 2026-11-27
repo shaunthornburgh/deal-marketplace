@@ -18,11 +18,24 @@ services:
       - "8000:8000"
     environment:
       DATABASE_URL: postgresql+asyncpg://deal:deal@db:5432/deal
+      FRONTEND_BASE_URL: http://localhost:3000
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_STARTTLS: "false"
+      SMTP_FROM: Deal Marketplace <no-reply@localhost>
+      COOKIE_SECURE: "false"
     volumes:
       - ./backend:/app
     depends_on:
       - db
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      - mailpit
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
+      - "1025:1025"
 
   frontend:
     build: ./frontend

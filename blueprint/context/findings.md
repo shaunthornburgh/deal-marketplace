@@ -7,4 +7,34 @@
 > finding is `open` or `fixed`, then archives resolved findings with the work
 > and resets this file.
 
-_No findings recorded. `/audit` appends findings here when it finds them._
+### F-02 [P2] unverified - Backend runs migrations before Postgres is ready on a fresh stack
+
+**File:** docker-compose.yml:31
+**Found:** 2026-11-27 by /audit independent (scope: current; lens: quality)
+**Why it matters:** The backend command now runs `alembic upgrade head` as soon as the container starts. `depends_on: db` waits only for the db container to start, not for Postgres to accept connections, and no restart policy is set. On an empty `postgres_data` volume (the first `docker compose up --build` on a new clone), initdb may still be running. In that case alembic gets connection refused, `sh -c` exits, and the backend container stays down. Not reproduced: the stack could not be restarted here and the volume is already initialised.
+**Suggested fix:** Add a `pg_isready` healthcheck to `db` and set `depends_on: db: condition: service_healthy` for the backend (or add `restart: on-failure`). Confirm by bringing the stack up against an empty volume.
+**Resolution:** Re-examined 2026-11-27 by independent review: docker-compose.yml:29-32 is unchanged (no healthcheck, no restart policy). Still not reproduced because a fresh volume could not be started here, so it stays unverified.
+
+### F-04 [P3] open - Invite tokens are written to the uvicorn access log
+
+**File:** backend/app/routers/invites.py:111
+**Found:** 2026-11-27 by /audit independent (scope: current; lens: security)
+**Why it matters:** The spec puts the invite secret in the URL path (`GET /invites/{token}`, `POST /invites/{token}/accept`). Uvicorn's default access log records full paths, so pending invite tokens show up in plaintext in `docker compose logs backend` (observed). Anyone who can read the logs could accept a pending invite and get its role, which weakens the "only the hash is stored" design. It is P3 because the stack is local-only today and the spec requires this path shape.
+**Suggested fix:** Before any logs are shared or used in production, either filter token path segments out of the access log or move the token into the request body for preview and accept. This needs a spec decision because it changes the API contract.
+**Resolution:** Re-examined 2026-11-27 by independent review: still present (backend/app/routers/invites.py:110 and 118 keep the token in the path). Still open.
+
+### F-05 [P3] open - Magic-link response time reveals whether an account exists
+
+**File:** backend/app/routers/auth.py:65
+**Found:** 2026-11-27 by /audit independent (scope: current; lens: security)
+**Why it matters:** The spec says the `POST /auth/magic-link` response "does not reveal which emails have accounts." The body and status are identical, but only the existing-user branch inserts a login token and commits before responding. Measured locally over six paired requests: existing email about 3.0 ms, unknown email about 1.8 ms, consistently. With no rate limiting (out of scope), the gap could be used to enumerate members. P3 because this is an invite-only platform at low scale and the gap is small over a real network.
+**Suggested fix:** Move the user lookup, token insert, and commit into the background task (it then needs its own `SessionLocal()` session), so both branches return after the same work. Alternatively, record an explicit decision to accept the timing gap. No current requirement is lost.
+**Resolution:**
+
+### F-06 [P3] open - Success messages use aria-live regions that are inserted with v-if
+
+**File:** frontend/app/pages/login.vue:53
+**Found:** 2026-11-27 by /audit independent (scope: current; lens: quality)
+**Why it matters:** The login confirmation (`login.vue:53`) and the "Invite sent" message (`frontend/app/pages/invites.vue:103`) put `aria-live="polite"` on an element that `v-if` creates together with its text. Many screen readers announce only changes inside a live region that already existed, so these confirmations may be silent. That weakens the spec's form a11y note. Errors use `role="alert"`, which is announced more reliably, so this affects only the success messages.
+**Suggested fix:** Keep the live-region element always rendered (for example, a `<p aria-live="polite">` that is empty until the message is set) and change only its text. No current requirement is lost.
+**Resolution:**
