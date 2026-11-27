@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / Nuxt (frontend/.gitignore covers Nuxt build output too)
+node_modules/
+.output/
+.nuxt/
+.nitro/
+.data/
+.cache/
+dist/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs and temp
+logs/
+*.log
+tmp/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+.fleet/
+
+# AI Blueprint generated local state (manifest.json stays tracked)
+blueprint/.state/run.json
+blueprint/.state/backups/

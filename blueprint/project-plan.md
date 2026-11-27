@@ -1,34 +1,80 @@
-# Project Plan: Deal Marketplace
+# Project Plan
 
-## Vision
-A private marketplace where the operator sources UK commercial / mixed-use property deals. Partners (sourcers) can sell those deals to their own investors (1% fee) or the operator can sell direct (2% fee). Partners get personalised landing pages, attribution, and tools to invite and recommend deals. Buyers can browse, reserve with a deposit (72-hour exclusive window), or buy outright.
+> One of the two planning docs you provide. Use as much detail as the project
+> needs, including rationale, constraints, examples, edge cases, and explicit
+> exclusions that should guide later feature work. Draft it directly, develop it
+> through any AI conversation, or optionally run `/discovery` for a guided deep
+> planning session. The content is always yours to direct. When it is filled in,
+> run `/overview` to generate the project overview from this plus `build-plan.md`.
 
-## Core users
-- **Operator** — sources deals, publishes them, can sell direct, manages re-analysis
-- **Partner / Sourcer** — has a landing page, invites investors, recommends deals, earns 1% on attributed sales
-- **Investor** — invited only, browses matching deals, reserves or buys
+## 1. Problem - What problem are we solving?
 
-## Key rules
-- Invite-only signup
-- Partner visibility filtered by property-type tags + geography (outcodes / radius / UK-wide)
-- Fee split:
-  - Operator sells direct → 2%
-  - Partner attributes the buyer → 1% to partner
-- Deal status: Available → Reserved (72h) → Sold / Released
-- Re-analysis: operator updates price → job sent to scout-api → updated analysis returned
+UK commercial and mixed-use property deals are hard for investors to access consistently, and sourcers struggle to monetise their networks. The operator already sources and analyses deals (via an existing internal scout-api). This platform turns that into a private marketplace: the operator publishes analysed deals, partners (sourcers) sell them to their own investors (earning 1%), and the operator can also sell direct (earning 2%). Investors get an invite-only place to browse matching deals, reserve them with a deposit for a 72-hour exclusive window, or buy outright. Attribution is automatic so fee shares are clear.
 
-## Main features
-- Deal catalogue with filters and partner-specific matching
-- Partner landing pages (`/s/{slug}`) with attribution
-- Invite tools (link, QR, share) + recommend/send deal (to existing investors or new people via email)
-- Operator can share any deal directly
-- 72-hour reservation with Stripe deposit
-- Sourcer dashboard (referred buyers, attributed deals, fees, invites)
-- Re-analysis workflow back to scout-api
-- Operator publish / import from sourcing side
+## 2. Users - Who is this for?
 
-## Technical notes
-- Separate frontend (Nuxt) and backend (FastAPI) folders
-- PostgreSQL
-- Stripe for deposits (and later full purchases)
-- Integration with existing scout-api only for re-analysis jobs and deal data
+- **Operator** (single primary user): sources deals, publishes them, triggers re-analysis, sells direct, manages the platform.
+- **Partners / Sourcers**: specialise by property type and geography, get their own landing page and invite tools, recommend/send deals, earn 1% on attributed sales.
+- **Investors**: invite-only, browse deals that match their partner’s criteria (or all deals if invited by the operator), reserve or purchase.
+
+## 3. Features - What does the MVP need?
+
+- Invite-only auth and user roles (operator, partner, investor)
+- Deal catalogue with filters; partners only see matching deals (property-type tags + geography)
+- Partner landing pages (`/s/{slug}`) with attribution cookies
+- Partner invite tools (personal link, QR code, share) and recommend/send deal (to existing investors or new people via email)
+- Operator can share/sell any deal directly (2% fee)
+- 72-hour reservation lock with Stripe deposit; status machine (Available → Reserved → Sold/Released)
+- Sourcer dashboard (referred buyers, attributed deals, fee summary, invite activity)
+- Re-analysis workflow: operator updates price → job to existing scout-api → updated analysis returned
+- Operator publish/import flow from the sourcing side
+
+## 4. Data - What are we storing?
+
+- Users (roles, invite status, partner profile: tags, geography/outcodes/radius/UK-wide flag, slug, invite link)
+- Deals (title, price, yield, photos, analysis summary, status, property-type tags, location/outcode/lat-lng, source reference)
+- Reservations (deal, investor, deposit status, 72h expiry, Stripe payment intent)
+- Attributions (partner ↔ investor, partner ↔ deal sale)
+- Invite activity and recommendations
+- Fee records (2% operator direct or 1% partner)
+- Analysis versions (history of re-analysis results)
+
+## 5. Tech - What stack are we using?
+
+- Frontend: Nuxt (separate folder)
+- Backend: FastAPI + SQLAlchemy (separate folder)
+- Database: PostgreSQL
+- Payments: Stripe (deposits now, full purchase later)
+- Auth: invite-only (custom or library TBD)
+- Integration: existing scout-api (re-analysis jobs and deal data only)
+- Deployment: Docker Compose locally; production host TBD
+
+## 6. Monetize - How will this make money?
+
+Success fees on closed deals:
+- Operator sells direct to an investor → 2% of the deal price
+- Partner attributes the buyer (via their landing page, invite, or recommend/send) → 1% of the deal price to the partner
+
+No subscription or listing fees in the MVP.
+
+## 7. UI/UX - How should this look and feel?
+
+Clean, professional, investor-focused. Light theme, plenty of white space, clear deal cards with price/yield/status badges. Partner landing pages feel personal but still on-brand. Dashboard for partners emphasises invite tools (link + QR + share) and recommended deals. Deal detail page is scannable with key metrics and a prominent “Reserve for 72 hours” CTA. Mobile-friendly for networking events (QR sharing).
+
+## 8. Deployment - Where and how will this ship?
+
+Local development via Docker Compose (Postgres + FastAPI + Nuxt).  
+Production host not yet chosen (likely a platform that supports Docker or separate frontend/backend deploys).  
+Build/start commands and env vars to be defined once the host is selected.  
+Health check: `/health` on the backend.  
+Database: managed Postgres.  
+No workers or cron required for MVP (reservation expiry can be checked on access or a simple scheduled task later).
+
+## 9. Usage model and constraints (optional)
+
+- Expected scale: low dozens of partners, low hundreds of investors, tens of active deals at a time.
+- Internet-facing but invite-only.
+- Users are trusted (invited partners and their investors); not adversarial.
+- Single operator; multi-partner but not multi-tenant SaaS in the traditional sense.
+- No specific compliance or audit requirements beyond normal commercial data handling.
+- Explicit non-requirements for MVP: public self-serve signup, full purchase flow, sourcer-uploaded deals, advanced email automation.
