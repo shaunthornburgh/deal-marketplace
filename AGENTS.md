@@ -113,8 +113,13 @@ Backend (`backend/`, pip with `requirements.txt`):
   - Apply: `docker compose exec backend alembic upgrade head`
   - New revision: `docker compose exec backend alembic revision --autogenerate -m "<message>"`
 
-No lint, format, typecheck, or test commands are configured yet, for either
-app, so there is no test gate.
+- Test (backend, pytest): `docker compose exec backend pytest`
+  - Focused: `docker compose exec backend pytest tests/test_invite_status.py -q`
+  - New backend dependencies need an image rebuild: `docker compose up --build backend`
+
+The backend test command is the test gate for logic-bearing steps. The frontend
+has no unit test runner yet. No lint, format, or typecheck commands are
+configured for either app.
 
 Testing is opt-in. If this project does not already have a unit test runner, run
 `/tests` or `$tests` to add one and update this section with the real test

@@ -124,11 +124,13 @@ of the switch; the skills and `ai-interaction.md` only point back here.
 - Run them via the project's test command (see Commands in `AGENTS.md`), not a
   hardcoded tool name.
 
-Stack binding: the backend would use pytest (with `httpx.AsyncClient` for API
-tests and frozen time for the 72-hour reservation logic); the frontend would use
-Vitest for pure TypeScript logic. Most testable logic here (fees, attribution,
-visibility rules, reservation state machine) lives in the backend. Neither runner
-is installed yet.
+Stack binding: the backend uses pytest (`backend/pytest.ini`, tests in
+`backend/tests/test_*.py`, run with `docker compose exec backend pytest`). Prefer
+testing pure functions directly; pass explicit datetimes (or build them from
+`app.security.now()` offsets) for time-dependent logic such as expiry and the
+72-hour reservation window. Most testable logic here (fees, attribution,
+visibility rules, reservation state machine) lives in the backend. The frontend
+has no runner yet; add Vitest when a feature brings real pure TypeScript logic.
 
 ## Browser Verification
 
