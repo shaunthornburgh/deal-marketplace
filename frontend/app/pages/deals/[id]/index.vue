@@ -13,7 +13,7 @@ const confirming = ref(false)
 const deleting = ref(false)
 const deleteError = ref('')
 
-onMounted(async () => {
+async function load() {
   try {
     deal.value = await get(id)
     state.value = 'ready'
@@ -21,7 +21,9 @@ onMounted(async () => {
     const status = errorStatus(err)
     state.value = status === 404 || status === 422 ? 'not-found' : 'error'
   }
-})
+}
+
+onMounted(load)
 
 async function confirmDelete() {
   deleting.value = true
@@ -29,8 +31,8 @@ async function confirmDelete() {
   try {
     await remove(id)
     await navigateTo('/deals')
-  } catch {
-    deleteError.value = UNEXPECTED_ERROR
+  } catch (err) {
+    deleteError.value = errorDetail(err) === 'deal_locked' ? "Reserved or sold deals can't be deleted." : UNEXPECTED_ERROR
   } finally {
     deleting.value = false
   }
@@ -78,6 +80,8 @@ async function confirmDelete() {
         >
       </div>
       <div v-else class="mt-6 flex h-40 items-center justify-center rounded-lg bg-gray-100 text-sm text-gray-500">No photos</div>
+
+      <ReservationPanel :deal="deal" @changed="load" />
 
       <dl class="mt-6 grid gap-4 rounded-lg bg-white p-6 shadow-sm sm:grid-cols-3">
         <div>

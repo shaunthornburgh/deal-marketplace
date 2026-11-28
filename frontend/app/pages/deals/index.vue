@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PROPERTY_TYPES, STATUS_BADGES, formatPrice, type Deal, type DealQuery } from '~/composables/useDeals'
+import { PROPERTY_TYPES, STATUS_BADGES, formatPrice, formatTimeLeft, timeUntil, type Deal, type DealQuery } from '~/composables/useDeals'
 
 const FILTER_KEYS = ['property_type', 'min_price', 'max_price', 'min_yield', 'status', 'outcode'] as const
 type FilterKey = (typeof FILTER_KEYS)[number]
@@ -140,6 +140,9 @@ function clearFilters() {
               </div>
               <p class="mt-2 text-lg font-semibold">{{ formatPrice(deal.price_pence) }}</p>
               <p class="text-sm text-gray-600">Yield {{ deal.yield_pct }}% · {{ deal.outcode }}</p>
+              <p v-if="deal.reservation" class="text-sm text-amber-800">
+                {{ deal.reservation.is_mine ? 'Your reservation' : 'Back in' }} · {{ formatTimeLeft(Math.max(0, timeUntil(deal.reservation.expires_at))) }}{{ deal.reservation.is_mine ? ' left' : '' }}
+              </p>
               <ul class="mt-3 flex flex-wrap gap-1" aria-label="Property types">
                 <li v-for="tag in deal.property_type_tags" :key="tag" class="rounded bg-gray-100 px-2 py-0.5 text-xs">{{ tag }}</li>
               </ul>

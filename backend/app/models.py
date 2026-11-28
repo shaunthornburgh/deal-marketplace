@@ -126,6 +126,12 @@ class Deal(Base):
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = _created_at()
 
+    active_reservation: Mapped["Reservation | None"] = relationship(
+        primaryjoin="and_(Deal.id == Reservation.deal_id, Reservation.status == 'active')",
+        viewonly=True,
+        uselist=False,
+        lazy="selectin",
+    )
     photos: Mapped[list["DealPhoto"]] = relationship(
         order_by="DealPhoto.created_at",
         lazy="selectin",
@@ -216,3 +222,42 @@ class InvestorAttribution(Base):
     partner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
     source: Mapped[AttributionSource] = mapped_column(Enum(AttributionSource, name="attribution_source"))
     created_at: Mapped[datetime] = _created_at()
+
+
+class ReservationStatus(str, enum.Enum):
+    active = "active"
+    expired = "expired"
+    cancelled = "cancelled"
+    released = "released"
+    completed = "completed"
+
+
+class Reservation(Base):
+    __tablename__ = "reservations"
+    __table_args__ = (
+        Index(
+            "uq_reservations_active_deal",
+            "deal_id",
+            unique=True,
+            postgresql_where=text("status = 'active'"),
+        ),
+        Index(
+            "uq_reservations_active_investor",
+            "investor_id",
+            unique=True,
+            postgresql_where=text("status = 'active'"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    deal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("deals.id", ondelete="CASCADE"), index=True)
+    investor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    status: Mapped[ReservationStatus] = mapped_column(
+        Enum(ReservationStatus, name="reservation_status"),
+        server_default=ReservationStatus.active.value,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    investor: Mapped[User] = relationship(lazy="joined")

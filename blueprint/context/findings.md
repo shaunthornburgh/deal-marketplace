@@ -62,3 +62,11 @@
 **Why it matters:** `unique_slug` reads taken slugs and then inserts without a lock or retry. Two partners with names that slugify the same, accepting at the same moment, can both pick the same slug. The second commit then raises an unhandled `IntegrityError` (500). The transaction rolls back cleanly and the user can retry, so there is no data loss. Not reproduced: it needs a timed race.
 **Suggested fix:** Catch `IntegrityError` on the accept commit and retry once with a fresh `unique_slug`, or accept the risk at current scale. No current requirement is lost.
 **Resolution:**
+
+### F-17 [P3] open - reservations.created_at has no server default, unlike the spec's data contract
+
+**File:** backend/app/models.py:259
+**Found:** 2026-11-28 by /audit independent (scope: current; lenses: quality, security, performance, tests)
+**Why it matters:** The spec's `reservations` table says `created_at` is `timestamptz` with `server default now()`. The model (`models.py:259`) and migration (`backend/alembic/versions/0005_reservations.py:25`) declare it `NOT NULL` with no default. Every other `created_at` in the models uses `_created_at()`. Today `reserve` always sets `created_at` from the database's `now()`, so behavior is correct. But any other insert path (a later feature, a seed, or manual SQL) fails with a NOT NULL error instead of getting the documented default. `alembic check` reports no drift only because model and migration agree with each other.
+**Suggested fix:** Use `server_default=func.now()` on the column (or `_created_at()` if it fits), and add an `0006` revision that sets `server_default now()`. Alternatively, amend the spec's table to say `created_at` is always set in Python. No current requirement is lost.
+**Resolution:**

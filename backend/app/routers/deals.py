@@ -21,8 +21,17 @@ from app.deals import (
     photo_path,
 )
 from app.deps import get_current_user, require_roles
-from app.models import Deal, DealPhoto, Role, User
-from app.schemas import DealFilters, DealIn, DealOut, DealPatch, DealPhotoOut
+from app.models import Deal, DealPhoto, DealStatus, Role, User
+from app.reservations import expire_due
+from app.schemas import (
+    DealFilters,
+    DealIn,
+    DealOut,
+    DealPatch,
+    DealPhotoOut,
+    DealReservationOut,
+    ReserverOut,
+)
 from app.visibility import deal_matches, viewer_criteria
 
 logger = logging.getLogger(__name__)
@@ -35,7 +44,21 @@ def deal_not_found() -> HTTPException:
     return HTTPException(status_code=404, detail="deal_not_found")
 
 
-def to_deal_out(deal: Deal, include_source: bool = False) -> DealOut:
+def _reservation_out(deal: Deal, viewer: User) -> DealReservationOut | None:
+    reservation = deal.active_reservation
+    if reservation is None:
+        return None
+    return DealReservationOut(
+        expires_at=reservation.expires_at,
+        is_mine=reservation.investor_id == viewer.id,
+        reserved_by=(
+            ReserverOut.model_validate(reservation.investor) if viewer.role == Role.operator else None
+        ),
+    )
+
+
+def to_deal_out(deal: Deal, viewer: User) -> DealOut:
+    include_source = viewer.role == Role.operator
     return DealOut(
         id=deal.id,
         title=deal.title,
@@ -56,6 +79,7 @@ def to_deal_out(deal: Deal, include_source: bool = False) -> DealOut:
             )
             for photo in deal.photos
         ],
+        reservation=_reservation_out(deal, viewer),
         created_at=deal.created_at,
         updated_at=deal.updated_at,
     )
@@ -88,10 +112,10 @@ async def list_deals(
         .where(*deal_filter_conditions(filters))
         .order_by(Deal.created_at.desc(), Deal.id)
     )
+    await expire_due(db)
     criteria = await viewer_criteria(db, user)
-    include_source = user.role == Role.operator
     return [
-        to_deal_out(deal, include_source)
+        to_deal_out(deal, user)
         for deal in await db.scalars(query)
         if criteria is None or deal_matches(criteria, deal)
     ]
@@ -103,8 +127,9 @@ async def get_deal(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_session),
 ) -> DealOut:
+    await expire_due(db)
     deal = await get_visible_deal_or_404(db, deal_id, user)
-    return to_deal_out(deal, include_source=user.role == Role.operator)
+    return to_deal_out(deal, user)
 
 
 @router.post("", status_code=201, response_model=DealOut)
@@ -117,23 +142,26 @@ async def create_deal(
     db.add(deal)
     await db.commit()
     await db.refresh(deal)
-    return to_deal_out(deal, include_source=True)
+    await db.refresh(deal, ["active_reservation", "photos"])
+    return to_deal_out(deal, operator)
 
 
 @router.patch("/{deal_id}", response_model=DealOut)
 async def update_deal(
     deal_id: uuid.UUID,
     payload: DealPatch,
-    _: User = Depends(operator_only),
+    operator: User = Depends(operator_only),
     db: AsyncSession = Depends(get_session),
 ) -> DealOut:
+    await expire_due(db)
     deal = await get_deal_or_404(db, deal_id)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(deal, field, value)
     deal.updated_at = func.now()
     await db.commit()
     await db.refresh(deal)
-    return to_deal_out(deal, include_source=True)
+    await db.refresh(deal, ["active_reservation", "photos"])
+    return to_deal_out(deal, operator)
 
 
 @router.delete("/{deal_id}", status_code=204)
@@ -142,7 +170,19 @@ async def delete_deal(
     _: User = Depends(operator_only),
     db: AsyncSession = Depends(get_session),
 ) -> None:
-    deal = await get_deal_or_404(db, deal_id)
+    await expire_due(db)
+    # Lock the row so a concurrent reserve (a conditional UPDATE on the same row) either
+    # finishes first and makes us refuse, or waits and then finds the deal gone (F-14).
+    deal = await db.scalar(
+        select(Deal)
+        .where(Deal.id == deal_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if deal is None:
+        raise deal_not_found()
+    if deal.status != DealStatus.available:
+        raise HTTPException(status_code=409, detail="deal_locked")
     await db.delete(deal)
     await db.commit()
     await run_in_threadpool(_remove_tree, deal_upload_dir(deal_id))

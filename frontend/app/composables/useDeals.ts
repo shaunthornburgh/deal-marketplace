@@ -17,6 +17,12 @@ export interface DealPhoto {
   content_type: string
 }
 
+export interface DealReservation {
+  expires_at: string
+  is_mine: boolean
+  reserved_by: { id: string; name: string; email: string } | null
+}
+
 export interface Deal {
   id: string
   title: string
@@ -30,6 +36,7 @@ export interface Deal {
   lng: number | null
   source_reference: string | null
   photos: DealPhoto[]
+  reservation: DealReservation | null
   created_at: string
   updated_at: string
 }
@@ -54,6 +61,20 @@ export const STATUS_BADGES: Record<DealStatus, string> = {
   sold: 'bg-gray-200 text-gray-700',
 }
 
+/** "2d 4h 13m"; days dropped at 0; under a minute reads "less than a minute". */
+export function formatTimeLeft(ms: number): string {
+  if (ms < 60_000) return 'less than a minute'
+  const totalMinutes = Math.floor(ms / 60_000)
+  const days = Math.floor(totalMinutes / 1440)
+  const hours = Math.floor((totalMinutes % 1440) / 60)
+  const minutes = totalMinutes % 60
+  return days > 0 ? `${days}d ${hours}h ${minutes}m` : `${hours}h ${minutes}m`
+}
+
+export function timeUntil(iso: string, now = Date.now()): number {
+  return new Date(iso).getTime() - now
+}
+
 const priceFormat = new Intl.NumberFormat('en-GB', {
   style: 'currency',
   currency: 'GBP',
@@ -76,6 +97,10 @@ export function useDeals() {
     update: (id: string, body: DealInput) =>
       api<Deal>(`/deals/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
     remove: (id: string) => api(`/deals/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    reserve: (id: string) => api(`/deals/${encodeURIComponent(id)}/reservation`, { method: 'POST' }),
+    cancelReservation: (id: string) => api(`/deals/${encodeURIComponent(id)}/reservation`, { method: 'DELETE' }),
+    release: (id: string) => api(`/deals/${encodeURIComponent(id)}/reservation/release`, { method: 'POST' }),
+    sell: (id: string) => api(`/deals/${encodeURIComponent(id)}/sell`, { method: 'POST' }),
     uploadPhoto: (id: string, file: File) => {
       const body = new FormData()
       body.append('file', file)

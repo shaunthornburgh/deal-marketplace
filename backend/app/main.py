@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import access_requests, auth, deals, invites, landing, partners
+from app.routers import access_requests, auth, deals, invites, landing, partners, reservations
 from app.upload_limit import PhotoUploadLimitMiddleware
 
 app = FastAPI(title="Deal Marketplace API")
@@ -20,6 +20,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(invites.router)
 app.include_router(deals.router)
+app.include_router(reservations.router)
 app.include_router(landing.router)
 app.include_router(access_requests.router)
 app.include_router(partners.router)

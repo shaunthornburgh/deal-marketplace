@@ -15,7 +15,7 @@ from pydantic import (
 )
 
 from app.deals import PROPERTY_TYPES
-from app.models import AccessRequestStatus, DealStatus, Role
+from app.models import AccessRequestStatus, DealStatus, ReservationStatus, Role
 from app.partners import is_valid_phone, is_valid_slug
 
 NormalizedEmail = Annotated[EmailStr, AfterValidator(lambda v: v.strip().lower())]
@@ -164,6 +164,28 @@ class DealPhotoOut(BaseModel):
     content_type: str
 
 
+class ReserverOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    email: str
+
+    model_config = {"from_attributes": True}
+
+
+class DealReservationOut(BaseModel):
+    expires_at: datetime
+    is_mine: bool
+    reserved_by: ReserverOut | None
+
+
+class ReservationActionOut(BaseModel):
+    deal_id: uuid.UUID
+    status: DealStatus
+    reservation_status: ReservationStatus
+    expires_at: datetime
+    ended_at: datetime | None
+
+
 class DealOut(BaseModel):
     id: uuid.UUID
     title: str
@@ -177,6 +199,7 @@ class DealOut(BaseModel):
     lng: float | None
     source_reference: str | None
     photos: list[DealPhotoOut]
+    reservation: DealReservationOut | None
     created_at: datetime
     updated_at: datetime
 
