@@ -24,8 +24,10 @@ services:
       SMTP_STARTTLS: "false"
       SMTP_FROM: Deal Marketplace <no-reply@localhost>
       COOKIE_SECURE: "false"
+      UPLOAD_DIR: /data/uploads
     volumes:
       - ./backend:/app
+      - uploads:/data/uploads
     depends_on:
       - db
       - mailpit
@@ -52,3 +54,4 @@ services:
 
 volumes:
   postgres_data:
+  uploads:

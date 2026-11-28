@@ -25,6 +25,12 @@ async function signOut() {
     </p>
     <div class="mt-6 flex gap-3">
       <NuxtLink
+        to="/deals"
+        class="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"
+      >
+        Deals
+      </NuxtLink>
+      <NuxtLink
         v-if="canInvite"
         to="/invites"
         class="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"

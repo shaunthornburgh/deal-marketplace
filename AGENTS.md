@@ -97,6 +97,8 @@ Run everything from the repo root with Docker Compose (Postgres, FastAPI, Nuxt, 
 - After changing frontend dependencies: `docker compose up --build -V` (renews the
   container's anonymous `node_modules` volume)
 - Stop stack: `docker compose down`
+- Deal photo uploads live in the `uploads` Docker volume (`/data/uploads` in the backend);
+  `docker compose down -v` deletes them along with the database.
 - Create the first operator: `docker compose exec backend python -m app.cli create-operator --email <email> --name <name>`
 
 Frontend (`frontend/`, npm, run inside the folder or the `frontend` container):

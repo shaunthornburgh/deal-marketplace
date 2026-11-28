@@ -19,7 +19,7 @@ Start with your first real slice of functionality.
 ## MVP
 
 - [x] 1. **Project scaffolding & auth skeleton** — FastAPI + Nuxt Docker setup, basic user model, invite-only signup
-- [ ] 2. **Deal model & catalogue** — Deal CRUD (operator), public list + detail with filters
+- [x] 2. **Deal model & catalogue** — Deal CRUD (operator), public list + detail with filters
 - [ ] 3. **Sourcer attribution** — Referral codes, landing pages `/s/{slug}`, cookie + account linking
 - [ ] 4. **Partner visibility rules** — Partner tags + geography, deal tags, server-side filtering
 - [ ] 5. **Reservation lock** — 72-hour exclusive window, status machine, countdown

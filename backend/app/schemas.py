@@ -1,10 +1,21 @@
+import re
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from decimal import Decimal
+from typing import Annotated, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, EmailStr, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    EmailStr,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
-from app.models import Role
+from app.deals import PROPERTY_TYPES
+from app.models import DealStatus, Role
 
 NormalizedEmail = Annotated[EmailStr, AfterValidator(lambda v: v.strip().lower())]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -57,3 +68,136 @@ class InvitePreview(BaseModel):
 
 class AcceptInvite(BaseModel):
     name: Name
+
+
+OUTCODE_RE = re.compile(r"^[A-Z]{1,2}[0-9][0-9A-Z]?$")
+
+
+def _normalise_outcode(value: object) -> object:
+    return value.strip().upper() if isinstance(value, str) else value
+
+
+def _check_outcode(value: str) -> str:
+    if not OUTCODE_RE.fullmatch(value):
+        raise ValueError("must be a UK outcode such as M1 or SW1A")
+    return value
+
+
+def _normalise_tags(value: list[str]) -> list[str]:
+    unknown = set(value) - set(PROPERTY_TYPES)
+    if unknown:
+        raise ValueError(f"unknown property types: {', '.join(sorted(unknown))}")
+    if not value:
+        raise ValueError("choose at least one property type")
+    return [tag for tag in PROPERTY_TYPES if tag in value]
+
+
+def _blank_to_none(value: object) -> object:
+    if isinstance(value, str):
+        value = value.strip()
+        return value or None
+    return value
+
+
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+PricePence = Annotated[int, Field(ge=1)]
+YieldPct = Annotated[Decimal, Field(ge=0, le=100, max_digits=5, decimal_places=2)]
+Tags = Annotated[list[str], AfterValidator(_normalise_tags)]
+Outcode = Annotated[str, BeforeValidator(_normalise_outcode), AfterValidator(_check_outcode)]
+Lat = Annotated[float, Field(ge=-90, le=90)]
+Lng = Annotated[float, Field(ge=-180, le=180)]
+Summary = Annotated[str, Field(max_length=10_000)]
+SourceRef = Annotated[
+    Annotated[str, StringConstraints(max_length=100)] | None, BeforeValidator(_blank_to_none)
+]
+
+
+class DealIn(BaseModel):
+    title: Title
+    price_pence: PricePence
+    yield_pct: YieldPct
+    property_type_tags: Tags
+    outcode: Outcode
+    lat: Lat | None = None
+    lng: Lng | None = None
+    analysis_summary: Summary = ""
+    source_reference: SourceRef = None
+
+    model_config = {"extra": "forbid"}
+
+    @model_validator(mode="after")
+    def _lat_lng_pair(self) -> Self:
+        if (self.lat is None) != (self.lng is None):
+            raise ValueError("lat and lng must be given together")
+        return self
+
+
+class DealPatch(BaseModel):
+    title: Title | None = None
+    price_pence: PricePence | None = None
+    yield_pct: YieldPct | None = None
+    property_type_tags: Tags | None = None
+    outcode: Outcode | None = None
+    lat: Lat | None = None
+    lng: Lng | None = None
+    analysis_summary: Summary | None = None
+    source_reference: SourceRef = None
+
+    model_config = {"extra": "forbid"}
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        sent = self.model_fields_set
+        if ("lat" in sent) != ("lng" in sent) or (self.lat is None) != (self.lng is None):
+            raise ValueError("lat and lng must be given together")
+        required = {"title", "price_pence", "yield_pct", "property_type_tags", "outcode", "analysis_summary"}
+        nulled = [name for name in required & sent if getattr(self, name) is None]
+        if nulled:
+            raise ValueError(f"cannot be null: {', '.join(sorted(nulled))}")
+        return self
+
+
+class DealPhotoOut(BaseModel):
+    id: uuid.UUID
+    url: str
+    content_type: str
+
+
+class DealOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    price_pence: int
+    yield_pct: Decimal
+    analysis_summary: str
+    status: DealStatus
+    property_type_tags: list[str]
+    outcode: str
+    lat: float | None
+    lng: float | None
+    source_reference: str | None
+    photos: list[DealPhotoOut]
+    created_at: datetime
+    updated_at: datetime
+
+
+class DealFilters(BaseModel):
+    property_type: Literal[PROPERTY_TYPES] | None = None  # type: ignore[valid-type]
+    min_price_pence: Annotated[int, Field(ge=0)] | None = None
+    max_price_pence: Annotated[int, Field(ge=0)] | None = None
+    min_yield: Annotated[Decimal, Field(ge=0, le=100)] | None = None
+    status: DealStatus | None = None
+    outcode: Annotated[
+        str, BeforeValidator(_normalise_outcode), StringConstraints(pattern=r"^[A-Z0-9]{1,4}$")
+    ] | None = None
+
+    model_config = {"extra": "forbid"}
+
+    @model_validator(mode="after")
+    def _price_range(self) -> Self:
+        if (
+            self.min_price_pence is not None
+            and self.max_price_pence is not None
+            and self.min_price_pence > self.max_price_pence
+        ):
+            raise ValueError("min_price_pence must not exceed max_price_pence")
+        return self

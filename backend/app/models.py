@@ -1,8 +1,22 @@
 import enum
 import uuid
 from datetime import datetime
+from decimal import Decimal
 
-from sqlalchemy import CHAR, CheckConstraint, DateTime, Enum, ForeignKey, String, func
+from sqlalchemy import (
+    CHAR,
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    Enum,
+    Float,
+    ForeignKey,
+    Numeric,
+    String,
+    Text,
+    func,
+)
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -74,3 +88,53 @@ class Session(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     user: Mapped[User] = relationship(lazy="joined")
+
+
+class DealStatus(str, enum.Enum):
+    available = "available"
+    reserved = "reserved"
+    sold = "sold"
+
+
+class Deal(Base):
+    __tablename__ = "deals"
+    __table_args__ = (
+        CheckConstraint("price_pence >= 1", name="ck_deals_price_positive"),
+        CheckConstraint("yield_pct >= 0 AND yield_pct <= 100", name="ck_deals_yield_range"),
+        CheckConstraint("cardinality(property_type_tags) > 0", name="ck_deals_tags_not_empty"),
+        CheckConstraint("(lat IS NULL) = (lng IS NULL)", name="ck_deals_lat_lng_pair"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    title: Mapped[str] = mapped_column(String(200))
+    price_pence: Mapped[int] = mapped_column(BigInteger)
+    yield_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    analysis_summary: Mapped[str] = mapped_column(Text, server_default="")
+    status: Mapped[DealStatus] = mapped_column(
+        Enum(DealStatus, name="deal_status"), server_default=DealStatus.available.value
+    )
+    property_type_tags: Mapped[list[str]] = mapped_column(ARRAY(String(32)))
+    outcode: Mapped[str] = mapped_column(String(4), index=True)
+    lat: Mapped[float | None] = mapped_column(Float)
+    lng: Mapped[float | None] = mapped_column(Float)
+    source_reference: Mapped[str | None] = mapped_column(String(100))
+    created_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _created_at()
+
+    photos: Mapped[list["DealPhoto"]] = relationship(
+        order_by="DealPhoto.created_at",
+        lazy="selectin",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class DealPhoto(Base):
+    __tablename__ = "deal_photos"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    deal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("deals.id", ondelete="CASCADE"), index=True)
+    filename: Mapped[str] = mapped_column(String(64))
+    content_type: Mapped[str] = mapped_column(String(32))
+    created_at: Mapped[datetime] = _created_at()

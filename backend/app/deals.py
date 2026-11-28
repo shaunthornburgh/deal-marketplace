@@ -1,0 +1,63 @@
+import uuid
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from sqlalchemy import ColumnElement
+
+from app.config import settings
+from app.models import Deal
+
+if TYPE_CHECKING:
+    from app.schemas import DealFilters
+
+PROPERTY_TYPES: tuple[str, ...] = (
+    "retail",
+    "office",
+    "industrial",
+    "mixed-use",
+    "leisure",
+    "hospitality",
+    "land",
+)
+
+
+def deal_filter_conditions(filters: "DealFilters") -> list[ColumnElement[bool]]:
+    conditions: list[ColumnElement[bool]] = []
+    if filters.property_type is not None:
+        conditions.append(Deal.property_type_tags.any(filters.property_type))
+    if filters.min_price_pence is not None:
+        conditions.append(Deal.price_pence >= filters.min_price_pence)
+    if filters.max_price_pence is not None:
+        conditions.append(Deal.price_pence <= filters.max_price_pence)
+    if filters.min_yield is not None:
+        conditions.append(Deal.yield_pct >= filters.min_yield)
+    if filters.status is not None:
+        conditions.append(Deal.status == filters.status)
+    if filters.outcode is not None:
+        conditions.append(Deal.outcode.startswith(filters.outcode, autoescape=True))
+    return conditions
+
+
+
+MAX_PHOTO_BYTES = 10 * 1024 * 1024
+MAX_PHOTOS_PER_DEAL = 20
+IMAGE_EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+
+
+def detect_image_type(head: bytes) -> str | None:
+    """Identify JPEG, PNG or WebP from the file's leading bytes."""
+    if head.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if head.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if len(head) >= 12 and head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def deal_upload_dir(deal_id: uuid.UUID) -> Path:
+    return Path(settings.upload_dir) / str(deal_id)
+
+
+def photo_path(deal_id: uuid.UUID, filename: str) -> Path:
+    return deal_upload_dir(deal_id) / filename

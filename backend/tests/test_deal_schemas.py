@@ -1,0 +1,92 @@
+from decimal import Decimal
+
+import pytest
+from pydantic import ValidationError
+
+from app.schemas import DealFilters, DealIn, DealPatch
+
+VALID = {
+    "title": "  Corner retail unit  ",
+    "price_pence": 25_000_000,
+    "yield_pct": "6.5",
+    "property_type_tags": ["office", "retail", "office"],
+    "outcode": " sw1a ",
+}
+
+
+def deal(**overrides: object) -> DealIn:
+    return DealIn(**{**VALID, **overrides})
+
+
+def test_valid_deal_is_normalised() -> None:
+    d = deal()
+    assert d.title == "Corner retail unit"
+    assert d.outcode == "SW1A"
+    assert d.property_type_tags == ["retail", "office"]
+    assert d.yield_pct == Decimal("6.5")
+    assert d.analysis_summary == ""
+    assert d.source_reference is None
+
+
+@pytest.mark.parametrize("outcode", ["M1", "B33", "EC1A", "w1"])
+def test_outcodes_accepted(outcode: str) -> None:
+    assert deal(outcode=outcode).outcode == outcode.upper()
+
+
+@pytest.mark.parametrize("outcode", ["", "1M", "SW1A1AA", "ABC1", "M 1"])
+def test_outcodes_rejected(outcode: str) -> None:
+    with pytest.raises(ValidationError):
+        deal(outcode=outcode)
+
+
+@pytest.mark.parametrize("tags", [[], ["castle"], ["retail", "castle"]])
+def test_tags_must_be_known_and_non_empty(tags: list[str]) -> None:
+    with pytest.raises(ValidationError):
+        deal(property_type_tags=tags)
+
+
+def test_lat_lng_must_come_together() -> None:
+    assert deal(lat=53.48, lng=-2.24).lat == 53.48
+    with pytest.raises(ValidationError):
+        deal(lat=53.48)
+    with pytest.raises(ValidationError):
+        deal(lng=-2.24)
+
+
+@pytest.mark.parametrize("value", ["-0.01", "100.01", "6.555"])
+def test_yield_bounds_and_precision(value: str) -> None:
+    with pytest.raises(ValidationError):
+        deal(yield_pct=value)
+
+
+@pytest.mark.parametrize("price", [0, -100])
+def test_price_must_be_positive(price: int) -> None:
+    with pytest.raises(ValidationError):
+        deal(price_pence=price)
+
+
+def test_blank_source_reference_becomes_none() -> None:
+    assert deal(source_reference="   ").source_reference is None
+    assert deal(source_reference=" SC-12 ").source_reference == "SC-12"
+
+
+def test_patch_requires_lat_lng_together_and_rejects_null_required() -> None:
+    assert DealPatch(lat=None, lng=None).model_fields_set == {"lat", "lng"}
+    with pytest.raises(ValidationError):
+        DealPatch(lat=51.5)
+    with pytest.raises(ValidationError):
+        DealPatch(title=None)
+
+
+def test_filters_reject_inverted_price_range() -> None:
+    assert DealFilters(min_price_pence=100, max_price_pence=100).max_price_pence == 100
+    with pytest.raises(ValidationError):
+        DealFilters(min_price_pence=200, max_price_pence=100)
+
+
+def test_filters_validate_outcode_and_property_type() -> None:
+    assert DealFilters(outcode=" sw1 ").outcode == "SW1"
+    with pytest.raises(ValidationError):
+        DealFilters(outcode="SW-1")
+    with pytest.raises(ValidationError):
+        DealFilters(property_type="castle")

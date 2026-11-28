@@ -13,4 +13,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
   if (!user) return navigateTo('/login')
   if (to.path === '/invites' && !INVITE_MANAGERS.includes(user.role)) return navigateTo('/')
+  const isDealAdmin = to.path === '/deals/new' || /^\/deals\/[^/]+\/edit$/.test(to.path)
+  if (isDealAdmin && user.role !== 'operator') return navigateTo('/deals')
 })

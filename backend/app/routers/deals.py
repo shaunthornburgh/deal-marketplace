@@ -1,0 +1,237 @@
+import logging
+import shutil
+import uuid
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
+
+from app.db import get_session
+from app.deals import (
+    IMAGE_EXTENSIONS,
+    MAX_PHOTO_BYTES,
+    MAX_PHOTOS_PER_DEAL,
+    deal_filter_conditions,
+    deal_upload_dir,
+    detect_image_type,
+    photo_path,
+)
+from app.deps import get_current_user, require_roles
+from app.models import Deal, DealPhoto, Role, User
+from app.schemas import DealFilters, DealIn, DealOut, DealPatch, DealPhotoOut
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/deals", tags=["deals"])
+
+operator_only = require_roles(Role.operator)
+
+
+def deal_not_found() -> HTTPException:
+    return HTTPException(status_code=404, detail="deal_not_found")
+
+
+def to_deal_out(deal: Deal) -> DealOut:
+    return DealOut(
+        id=deal.id,
+        title=deal.title,
+        price_pence=deal.price_pence,
+        yield_pct=deal.yield_pct,
+        analysis_summary=deal.analysis_summary,
+        status=deal.status,
+        property_type_tags=deal.property_type_tags,
+        outcode=deal.outcode,
+        lat=deal.lat,
+        lng=deal.lng,
+        source_reference=deal.source_reference,
+        photos=[
+            DealPhotoOut(
+                id=photo.id,
+                url=f"/deals/{deal.id}/photos/{photo.id}",
+                content_type=photo.content_type,
+            )
+            for photo in deal.photos
+        ],
+        created_at=deal.created_at,
+        updated_at=deal.updated_at,
+    )
+
+
+async def get_deal_or_404(db: AsyncSession, deal_id: uuid.UUID) -> Deal:
+    deal = await db.get(Deal, deal_id)
+    if deal is None:
+        raise deal_not_found()
+    return deal
+
+
+@router.get("", response_model=list[DealOut])
+async def list_deals(
+    filters: Annotated[DealFilters, Query()],
+    _: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+) -> list[DealOut]:
+    query = (
+        select(Deal)
+        .where(*deal_filter_conditions(filters))
+        .order_by(Deal.created_at.desc(), Deal.id)
+    )
+    return [to_deal_out(deal) for deal in await db.scalars(query)]
+
+
+@router.get("/{deal_id}", response_model=DealOut)
+async def get_deal(
+    deal_id: uuid.UUID,
+    _: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+) -> DealOut:
+    return to_deal_out(await get_deal_or_404(db, deal_id))
+
+
+@router.post("", status_code=201, response_model=DealOut)
+async def create_deal(
+    payload: DealIn,
+    operator: User = Depends(operator_only),
+    db: AsyncSession = Depends(get_session),
+) -> DealOut:
+    deal = Deal(**payload.model_dump(), created_by_id=operator.id)
+    db.add(deal)
+    await db.commit()
+    await db.refresh(deal)
+    return to_deal_out(deal)
+
+
+@router.patch("/{deal_id}", response_model=DealOut)
+async def update_deal(
+    deal_id: uuid.UUID,
+    payload: DealPatch,
+    _: User = Depends(operator_only),
+    db: AsyncSession = Depends(get_session),
+) -> DealOut:
+    deal = await get_deal_or_404(db, deal_id)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(deal, field, value)
+    deal.updated_at = func.now()
+    await db.commit()
+    await db.refresh(deal)
+    return to_deal_out(deal)
+
+
+@router.delete("/{deal_id}", status_code=204)
+async def delete_deal(
+    deal_id: uuid.UUID,
+    _: User = Depends(operator_only),
+    db: AsyncSession = Depends(get_session),
+) -> None:
+    deal = await get_deal_or_404(db, deal_id)
+    await db.delete(deal)
+    await db.commit()
+    await run_in_threadpool(_remove_tree, deal_upload_dir(deal_id))
+
+
+def _write_file(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+
+def _remove_file(path: Path) -> None:
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        logger.exception("Failed to remove photo file %s", path)
+
+
+def _remove_tree(path: Path) -> None:
+    try:
+        shutil.rmtree(path)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        logger.exception("Failed to remove photo directory %s", path)
+
+
+async def _read_limited(file: UploadFile) -> bytes:
+    chunks: list[bytes] = []
+    size = 0
+    while chunk := await file.read(1024 * 1024):
+        size += len(chunk)
+        if size > MAX_PHOTO_BYTES:
+            raise HTTPException(status_code=413, detail="file_too_large")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+async def _get_photo_or_404(
+    db: AsyncSession, deal_id: uuid.UUID, photo_id: uuid.UUID
+) -> DealPhoto:
+    photo = await db.get(DealPhoto, photo_id)
+    if photo is None or photo.deal_id != deal_id:
+        raise HTTPException(status_code=404, detail="photo_not_found")
+    return photo
+
+
+@router.post("/{deal_id}/photos", status_code=201, response_model=DealPhotoOut)
+async def upload_photo(
+    deal_id: uuid.UUID,
+    file: UploadFile,
+    _: User = Depends(operator_only),
+    db: AsyncSession = Depends(get_session),
+) -> DealPhotoOut:
+    deal = await get_deal_or_404(db, deal_id)
+    if len(deal.photos) >= MAX_PHOTOS_PER_DEAL:
+        raise HTTPException(status_code=409, detail="too_many_photos")
+    data = await _read_limited(file)
+    content_type = detect_image_type(data[:16])
+    if content_type is None:
+        raise HTTPException(status_code=415, detail="unsupported_image")
+
+    photo = DealPhoto(
+        id=uuid.uuid4(), deal_id=deal_id, content_type=content_type, filename=""
+    )
+    photo.filename = f"{photo.id}.{IMAGE_EXTENSIONS[content_type]}"
+    path = photo_path(deal_id, photo.filename)
+    await run_in_threadpool(_write_file, path, data)
+    try:
+        db.add(photo)
+        await db.commit()
+    except Exception:
+        await run_in_threadpool(_remove_file, path)
+        raise
+    return DealPhotoOut(
+        id=photo.id, url=f"/deals/{deal_id}/photos/{photo.id}", content_type=content_type
+    )
+
+
+@router.get("/{deal_id}/photos/{photo_id}")
+async def get_photo(
+    deal_id: uuid.UUID,
+    photo_id: uuid.UUID,
+    _: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+) -> FileResponse:
+    photo = await _get_photo_or_404(db, deal_id, photo_id)
+    path = photo_path(deal_id, photo.filename)
+    if not await run_in_threadpool(path.is_file):
+        logger.error("Photo file missing for %s", photo.id)
+        raise HTTPException(status_code=404, detail="photo_not_found")
+    return FileResponse(
+        path,
+        media_type=photo.content_type,
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.delete("/{deal_id}/photos/{photo_id}", status_code=204)
+async def delete_photo(
+    deal_id: uuid.UUID,
+    photo_id: uuid.UUID,
+    _: User = Depends(operator_only),
+    db: AsyncSession = Depends(get_session),
+) -> None:
+    photo = await _get_photo_or_404(db, deal_id, photo_id)
+    path = photo_path(deal_id, photo.filename)
+    await db.delete(photo)
+    await db.commit()
+    await run_in_threadpool(_remove_file, path)

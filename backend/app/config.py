@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     smtp_starttls: bool = False
     smtp_from: str = "Deal Marketplace <no-reply@localhost>"
     cookie_secure: bool = False
+    upload_dir: str = "/data/uploads"
 
 
 settings = Settings()
