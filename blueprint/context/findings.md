@@ -39,20 +39,13 @@
 **Suggested fix:** Keep the live-region element always rendered (for example, a `<p aria-live="polite">` that is empty until the message is set) and change only its text. No current requirement is lost.
 **Resolution:**
 
-### F-07 [P2] open - Photo upload bodies of any size are received and spooled before auth and the 10 MB cap run
-
-**File:** backend/app/routers/deals.py:175
-**Found:** 2026-11-28 by /audit independent (scope: current; lens: security, performance)
-**Why it matters:** `upload_photo` takes `file: UploadFile`. FastAPI 0.115 parses the whole multipart body (`request.form()`) before it resolves dependencies, and Starlette spools file parts over 1 MB to temporary disk with no size limit. `_read_limited` only enforces 10 MB after the full body has been received and written. Observed locally: an anonymous 100 MB POST to `/deals/{id}/photos` was fully uploaded before the 401, and an investor's 100 MB POST was fully uploaded before the 403. So any client, signed in or not, can make the backend take in and temporarily write arbitrarily large bodies. The spec's intent ("Read at most 10 MB + 1 byte", "don't trust the Content-Length header alone") holds only inside the handler. P2 because the temp files are cleaned up after each request and the stack is local-only today.
-**Suggested fix:** Reject oversized bodies before multipart parsing. The smallest fix in this repo is a tiny ASGI middleware (or a dependency-free check in a wrapper route that takes `Request`, authenticates first, then streams `request.stream()` with a running byte cap) that returns 413 when `Content-Length` exceeds about 10 MB plus multipart overhead and stops reading a chunked body once it passes the cap. Alternatively, set a body-size limit at the reverse proxy when one is added, and record that decision. No current requirement is lost.
-**Resolution:**
-
 ### F-08 [P2] open - source_reference is returned to every role while the UI treats it as operator-only
 
 **File:** backend/app/routers/deals.py:49
 **Found:** 2026-11-28 by /audit independent (scope: current; lens: security)
 **Why it matters:** The spec's frontend routes table shows "the source reference for the operator only", and `pages/deals/[id]/index.vue:108` hides it from non-operators. But `to_deal_out` returns `source_reference` to every signed-in user on `GET /deals` and `GET /deals/{id}` (observed: an investor session got the value). `project-overview.md` describes it as the scout-api / sourcing-side id, and coding-standards.md says visibility belongs in the backend, not in hiding items in the frontend. The spec's own `DealOut` contract lists the field without role limits, so the code matches the API table. The spec contradicts itself, which is why this is P2 and not P1.
 **Suggested fix:** Make a spec decision. Either (a) omit or null `source_reference` in `to_deal_out` for non-operators, by passing the caller's role into it, or (b) record that the value is not sensitive and drop the "operator only" wording. Option (a) loses no current requirement.
+**Decision:** 2026-11-28, user chose (a): `source_reference` is operator-only in the API (null for partners and investors). Not yet implemented.
 **Resolution:**
 
 ### F-09 [P3] open - New deal pages repeat the aria-live-inserted-with-v-if pattern

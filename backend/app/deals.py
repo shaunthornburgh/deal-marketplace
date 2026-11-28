@@ -1,4 +1,6 @@
+import re
 import uuid
+from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -41,6 +43,9 @@ def deal_filter_conditions(filters: "DealFilters") -> list[ColumnElement[bool]]:
 
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
 MAX_PHOTOS_PER_DEAL = 20
+# Headroom for multipart boundaries and part headers around the file itself.
+MAX_PHOTO_REQUEST_BYTES = MAX_PHOTO_BYTES + 64 * 1024
+PHOTO_UPLOAD_PATH = re.compile(r"^/deals/[^/]+/photos/?$")
 IMAGE_EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 
 
@@ -61,3 +66,18 @@ def deal_upload_dir(deal_id: uuid.UUID) -> Path:
 
 def photo_path(deal_id: uuid.UUID, filename: str) -> Path:
     return deal_upload_dir(deal_id) / filename
+
+
+def photo_upload_rejection(method: str, path: str, headers: Mapping[str, str]) -> int | None:
+    """Status to reject a photo upload with before its body is read, or None to let it through.
+
+    `headers` uses lowercase names, as ASGI delivers them.
+    """
+    if method != "POST" or not PHOTO_UPLOAD_PATH.match(path):
+        return None
+    raw = headers.get("content-length", "").strip()
+    if not raw.isdigit():
+        return 411
+    if int(raw) > MAX_PHOTO_REQUEST_BYTES:
+        return 413
+    return None

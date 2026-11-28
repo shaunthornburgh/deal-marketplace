@@ -3,9 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.routers import auth, deals, invites
+from app.upload_limit import PhotoUploadLimitMiddleware
 
 app = FastAPI(title="Deal Marketplace API")
 
+# Added before CORS so CORS stays outermost and its headers reach early 413/411 responses.
+app.add_middleware(PhotoUploadLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_base_url],
