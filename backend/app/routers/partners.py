@@ -8,7 +8,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_session
 from app.deps import require_roles
 from app.models import PartnerProfile, Role, User
-from app.schemas import LandingOut, PartnerProfilePatch, PartnerRow, PartnerSlugPatch
+from app.schemas import (
+    RADIUS_FIELDS,
+    MyPartnerProfileOut,
+    PartnerCriteria,
+    PartnerCriteriaPatch,
+    PartnerProfilePatch,
+    PartnerRow,
+    PartnerSlugPatch,
+)
 
 router = APIRouter(tags=["partners"])
 
@@ -23,6 +31,16 @@ def _row(profile: PartnerProfile) -> PartnerRow:
         display_name=profile.display_name,
         slug=profile.slug,
         created_at=profile.created_at,
+        criteria=PartnerCriteria.model_validate(profile),
+    )
+
+
+def _my_profile(profile: PartnerProfile) -> MyPartnerProfileOut:
+    return MyPartnerProfileOut(
+        slug=profile.slug,
+        display_name=profile.display_name,
+        bio=profile.bio,
+        criteria=PartnerCriteria.model_validate(profile),
     )
 
 
@@ -34,27 +52,27 @@ async def _own_profile(db: AsyncSession, partner: User) -> PartnerProfile:
     return profile
 
 
-@router.get("/me/partner-profile", response_model=LandingOut)
+@router.get("/me/partner-profile", response_model=MyPartnerProfileOut)
 async def get_my_profile(
     partner: User = Depends(partner_only),
     db: AsyncSession = Depends(get_session),
-) -> PartnerProfile:
-    return await _own_profile(db, partner)
+) -> MyPartnerProfileOut:
+    return _my_profile(await _own_profile(db, partner))
 
 
-@router.patch("/me/partner-profile", response_model=LandingOut)
+@router.patch("/me/partner-profile", response_model=MyPartnerProfileOut)
 async def update_my_profile(
     payload: PartnerProfilePatch,
     partner: User = Depends(partner_only),
     db: AsyncSession = Depends(get_session),
-) -> PartnerProfile:
+) -> MyPartnerProfileOut:
     profile = await _own_profile(db, partner)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(profile, field, value)
     profile.updated_at = func.now()
     await db.commit()
     await db.refresh(profile)
-    return profile
+    return _my_profile(profile)
 
 
 @router.get("/partners", response_model=list[PartnerRow])
@@ -88,4 +106,24 @@ async def update_partner_slug(
             await db.rollback()
             raise HTTPException(status_code=409, detail="slug_taken")
         await db.refresh(profile)
+    return _row(profile)
+
+
+@router.patch("/partners/{user_id}/criteria", response_model=PartnerRow)
+async def update_partner_criteria(
+    user_id: uuid.UUID,
+    payload: PartnerCriteriaPatch,
+    _: User = Depends(operator_only),
+    db: AsyncSession = Depends(get_session),
+) -> PartnerRow:
+    profile = await db.get(PartnerProfile, user_id)
+    if profile is None:
+        raise HTTPException(status_code=404, detail="partner_not_found")
+    # The patch validator already requires the centre and radius fields to arrive together.
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(profile, field, value)
+    assert len({getattr(profile, name) is None for name in RADIUS_FIELDS}) == 1
+    profile.updated_at = func.now()
+    await db.commit()
+    await db.refresh(profile)
     return _row(profile)

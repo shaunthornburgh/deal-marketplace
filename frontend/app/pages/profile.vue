@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { landingUrl, validationFields } from '~/composables/usePartners'
+import { describeLocation, describeTypes, landingUrl, validationFields, type PartnerCriteria } from '~/composables/usePartners'
 
 const FIELD_MESSAGES: Record<string, string> = {
   display_name: 'Enter a display name (up to 100 characters).',
@@ -9,6 +9,7 @@ const FIELD_MESSAGES: Record<string, string> = {
 const { myProfile, updateMyProfile } = usePartners()
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 const slug = ref('')
+const criteria = ref<PartnerCriteria | null>(null)
 const form = reactive({ display_name: '', bio: '' })
 const errors = ref<Record<string, string>>({})
 const saving = ref(false)
@@ -20,6 +21,7 @@ onMounted(async () => {
   try {
     const profile = await myProfile()
     slug.value = profile.slug
+    criteria.value = profile.criteria
     Object.assign(form, { display_name: profile.display_name, bio: profile.bio })
     state.value = 'ready'
   } catch {
@@ -70,6 +72,17 @@ const inputClass = 'mt-1 w-full rounded-md border border-gray-300 px-3 py-2'
           <button type="button" class="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-gray-100" @click="copy">Copy</button>
         </div>
         <p class="mt-1 text-sm text-gray-600" aria-live="polite">{{ copyStatus }}</p>
+      </section>
+
+      <section v-if="criteria" class="mt-6 rounded-lg bg-white p-6 shadow-sm" aria-labelledby="specialisms-heading">
+        <h2 id="specialisms-heading" class="font-semibold">Your specialisms</h2>
+        <dl class="mt-2 grid gap-2 text-sm sm:grid-cols-[10rem_1fr]">
+          <dt class="text-gray-600">Property types</dt>
+          <dd>{{ describeTypes(criteria) }}</dd>
+          <dt class="text-gray-600">Location</dt>
+          <dd>{{ describeLocation(criteria) }}</dd>
+        </dl>
+        <p class="mt-3 text-sm text-gray-600">Set by the Deal Marketplace team. You and your investors see deals that match these.</p>
       </section>
 
       <form class="mt-6 space-y-5 rounded-lg bg-white p-6 shadow-sm" novalidate @submit.prevent="save">

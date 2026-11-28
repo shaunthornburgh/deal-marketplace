@@ -22,12 +22,40 @@ export interface AccessRequestInput {
   phone: string
 }
 
+export interface PartnerCriteria {
+  property_type_tags: string[]
+  outcodes: string[]
+  uk_wide: boolean
+  centre_lat: number | null
+  centre_lng: number | null
+  radius_km: number | null
+}
+
+export interface MyPartnerProfile extends PartnerProfile {
+  criteria: PartnerCriteria
+}
+
 export interface PartnerRow {
   user_id: string
   email: string
   display_name: string
   slug: string
   created_at: string
+  criteria: PartnerCriteria
+}
+
+export function describeTypes(criteria: PartnerCriteria): string {
+  return criteria.property_type_tags.length ? criteria.property_type_tags.join(', ') : 'All property types'
+}
+
+export function describeLocation(criteria: PartnerCriteria): string {
+  if (criteria.uk_wide) return 'Anywhere in the UK'
+  const parts: string[] = []
+  if (criteria.outcodes.length) parts.push(criteria.outcodes.join(', '))
+  if (criteria.radius_km !== null) {
+    parts.push(`${criteria.radius_km} km around ${criteria.centre_lat}, ${criteria.centre_lng}`)
+  }
+  return parts.length ? parts.join(' or ') : 'Not set (all locations)'
 }
 
 export const REQUEST_BADGES: Record<AccessRequestStatus, string> = {
@@ -63,10 +91,12 @@ export function usePartners() {
     listRequests: () => api<AccessRequest[]>('/access-requests'),
     approve: <T>(id: string) => api<T>(`/access-requests/${encodeURIComponent(id)}/approve`, { method: 'POST' }),
     dismiss: (id: string) => api<AccessRequest>(`/access-requests/${encodeURIComponent(id)}/dismiss`, { method: 'POST' }),
-    myProfile: () => api<PartnerProfile>('/me/partner-profile'),
+    myProfile: () => api<MyPartnerProfile>('/me/partner-profile'),
     updateMyProfile: (body: Partial<Pick<PartnerProfile, 'display_name' | 'bio'>>) =>
-      api<PartnerProfile>('/me/partner-profile', { method: 'PATCH', body }),
+      api<MyPartnerProfile>('/me/partner-profile', { method: 'PATCH', body }),
     listPartners: () => api<PartnerRow[]>('/partners'),
+    updateCriteria: (userId: string, body: Partial<PartnerCriteria>) =>
+      api<PartnerRow>(`/partners/${encodeURIComponent(userId)}/criteria`, { method: 'PATCH', body }),
     updateSlug: (userId: string, slug: string) =>
       api<PartnerRow>(`/partners/${encodeURIComponent(userId)}`, { method: 'PATCH', body: { slug } }),
   }

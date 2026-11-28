@@ -6,6 +6,7 @@ from decimal import Decimal
 from sqlalchemy import (
     CHAR,
     BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     Enum,
@@ -145,6 +146,13 @@ class DealPhoto(Base):
 
 class PartnerProfile(Base):
     __tablename__ = "partner_profiles"
+    __table_args__ = (
+        CheckConstraint(
+            "(centre_lat IS NULL AND centre_lng IS NULL AND radius_km IS NULL)"
+            " OR (centre_lat IS NOT NULL AND centre_lng IS NOT NULL AND radius_km IS NOT NULL)",
+            name="ck_partner_profiles_radius_all_or_none",
+        ),
+    )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
@@ -152,6 +160,12 @@ class PartnerProfile(Base):
     slug: Mapped[str] = mapped_column(String(50), unique=True)
     display_name: Mapped[str] = mapped_column(String(100))
     bio: Mapped[str] = mapped_column(Text, server_default="")
+    property_type_tags: Mapped[list[str]] = mapped_column(ARRAY(String(32)), server_default="{}")
+    outcodes: Mapped[list[str]] = mapped_column(ARRAY(String(4)), server_default="{}")
+    uk_wide: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    centre_lat: Mapped[float | None] = mapped_column(Float)
+    centre_lng: Mapped[float | None] = mapped_column(Float)
+    radius_km: Mapped[float | None] = mapped_column(Float)
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = _created_at()
 

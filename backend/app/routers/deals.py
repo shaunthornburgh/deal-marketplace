@@ -23,6 +23,7 @@ from app.deals import (
 from app.deps import get_current_user, require_roles
 from app.models import Deal, DealPhoto, Role, User
 from app.schemas import DealFilters, DealIn, DealOut, DealPatch, DealPhotoOut
+from app.visibility import deal_matches, viewer_criteria
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/deals", tags=["deals"])
@@ -34,7 +35,7 @@ def deal_not_found() -> HTTPException:
     return HTTPException(status_code=404, detail="deal_not_found")
 
 
-def to_deal_out(deal: Deal) -> DealOut:
+def to_deal_out(deal: Deal, include_source: bool = False) -> DealOut:
     return DealOut(
         id=deal.id,
         title=deal.title,
@@ -46,7 +47,7 @@ def to_deal_out(deal: Deal) -> DealOut:
         outcode=deal.outcode,
         lat=deal.lat,
         lng=deal.lng,
-        source_reference=deal.source_reference,
+        source_reference=deal.source_reference if include_source else None,
         photos=[
             DealPhotoOut(
                 id=photo.id,
@@ -67,10 +68,19 @@ async def get_deal_or_404(db: AsyncSession, deal_id: uuid.UUID) -> Deal:
     return deal
 
 
+async def get_visible_deal_or_404(db: AsyncSession, deal_id: uuid.UUID, user: User) -> Deal:
+    """Like get_deal_or_404, but a deal outside the viewer's scope is reported as missing."""
+    deal = await get_deal_or_404(db, deal_id)
+    criteria = await viewer_criteria(db, user)
+    if criteria is not None and not deal_matches(criteria, deal):
+        raise deal_not_found()
+    return deal
+
+
 @router.get("", response_model=list[DealOut])
 async def list_deals(
     filters: Annotated[DealFilters, Query()],
-    _: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_session),
 ) -> list[DealOut]:
     query = (
@@ -78,16 +88,23 @@ async def list_deals(
         .where(*deal_filter_conditions(filters))
         .order_by(Deal.created_at.desc(), Deal.id)
     )
-    return [to_deal_out(deal) for deal in await db.scalars(query)]
+    criteria = await viewer_criteria(db, user)
+    include_source = user.role == Role.operator
+    return [
+        to_deal_out(deal, include_source)
+        for deal in await db.scalars(query)
+        if criteria is None or deal_matches(criteria, deal)
+    ]
 
 
 @router.get("/{deal_id}", response_model=DealOut)
 async def get_deal(
     deal_id: uuid.UUID,
-    _: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_session),
 ) -> DealOut:
-    return to_deal_out(await get_deal_or_404(db, deal_id))
+    deal = await get_visible_deal_or_404(db, deal_id, user)
+    return to_deal_out(deal, include_source=user.role == Role.operator)
 
 
 @router.post("", status_code=201, response_model=DealOut)
@@ -100,7 +117,7 @@ async def create_deal(
     db.add(deal)
     await db.commit()
     await db.refresh(deal)
-    return to_deal_out(deal)
+    return to_deal_out(deal, include_source=True)
 
 
 @router.patch("/{deal_id}", response_model=DealOut)
@@ -116,7 +133,7 @@ async def update_deal(
     deal.updated_at = func.now()
     await db.commit()
     await db.refresh(deal)
-    return to_deal_out(deal)
+    return to_deal_out(deal, include_source=True)
 
 
 @router.delete("/{deal_id}", status_code=204)
@@ -208,9 +225,13 @@ async def upload_photo(
 async def get_photo(
     deal_id: uuid.UUID,
     photo_id: uuid.UUID,
-    _: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_session),
 ) -> FileResponse:
+    try:
+        await get_visible_deal_or_404(db, deal_id, user)
+    except HTTPException:
+        raise HTTPException(status_code=404, detail="photo_not_found") from None
     photo = await _get_photo_or_404(db, deal_id, photo_id)
     path = photo_path(deal_id, photo.filename)
     if not await run_in_threadpool(path.is_file):

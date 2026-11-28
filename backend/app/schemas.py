@@ -229,6 +229,10 @@ class LandingOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class MyPartnerProfileOut(LandingOut):
+    criteria: "PartnerCriteria"
+
+
 class AccessRequestIn(BaseModel):
     name: Name
     email: NormalizedEmail
@@ -269,9 +273,83 @@ class PartnerRow(BaseModel):
     display_name: str
     slug: str
     created_at: datetime
+    criteria: "PartnerCriteria"
 
 
 class PartnerSlugPatch(BaseModel):
     slug: Slug
 
     model_config = {"extra": "forbid"}
+
+
+OUTCODE_ENTRY_RE = re.compile(r"^[A-Z]{1,2}([0-9][0-9A-Z]?)?$")
+MAX_OUTCODE_ENTRIES = 50
+
+
+def _normalise_criteria_tags(value: list[str]) -> list[str]:
+    unknown = set(value) - set(PROPERTY_TYPES)
+    if unknown:
+        raise ValueError(f"unknown property types: {', '.join(sorted(unknown))}")
+    return [tag for tag in PROPERTY_TYPES if tag in value]
+
+
+def _normalise_outcode_entries(value: list[str]) -> list[str]:
+    entries: list[str] = []
+    for raw in value:
+        entry = raw.strip().upper()
+        if not OUTCODE_ENTRY_RE.fullmatch(entry):
+            raise ValueError(f"'{raw}' is not an outcode or postcode area such as M, SW or M1")
+        if entry not in entries:
+            entries.append(entry)
+    if len(entries) > MAX_OUTCODE_ENTRIES:
+        raise ValueError(f"at most {MAX_OUTCODE_ENTRIES} outcodes")
+    return entries
+
+
+CriteriaTags = Annotated[list[str], AfterValidator(_normalise_criteria_tags)]
+OutcodeEntries = Annotated[list[str], AfterValidator(_normalise_outcode_entries)]
+RadiusKm = Annotated[float, Field(gt=0, le=1000)]
+RADIUS_FIELDS = ("centre_lat", "centre_lng", "radius_km")
+
+
+class PartnerCriteria(BaseModel):
+    property_type_tags: list[str] = []
+    outcodes: list[str] = []
+    uk_wide: bool = False
+    centre_lat: float | None = None
+    centre_lng: float | None = None
+    radius_km: float | None = None
+
+    model_config = {"from_attributes": True}
+
+    @property
+    def has_radius(self) -> bool:
+        return self.radius_km is not None and self.centre_lat is not None and self.centre_lng is not None
+
+
+class PartnerCriteriaPatch(BaseModel):
+    property_type_tags: CriteriaTags | None = None
+    outcodes: OutcodeEntries | None = None
+    uk_wide: bool | None = None
+    centre_lat: Lat | None = None
+    centre_lng: Lng | None = None
+    radius_km: RadiusKm | None = None
+
+    model_config = {"extra": "forbid"}
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        sent = self.model_fields_set
+        nulled = [name for name in ("property_type_tags", "outcodes", "uk_wide") if name in sent and getattr(self, name) is None]
+        if nulled:
+            raise ValueError(f"cannot be null: {', '.join(nulled)}")
+        radius_sent = [name for name in RADIUS_FIELDS if name in sent]
+        if radius_sent and len(radius_sent) != len(RADIUS_FIELDS):
+            raise ValueError("centre_lat, centre_lng and radius_km must be sent together")
+        if radius_sent and len({getattr(self, name) is None for name in RADIUS_FIELDS}) != 1:
+            raise ValueError("centre_lat, centre_lng and radius_km must all be set or all be null")
+        return self
+
+
+PartnerRow.model_rebuild()
+MyPartnerProfileOut.model_rebuild()

@@ -39,15 +39,6 @@
 **Suggested fix:** Keep the live-region element always rendered (for example, a `<p aria-live="polite">` that is empty until the message is set) and change only its text. No current requirement is lost.
 **Resolution:**
 
-### F-08 [P2] open - source_reference is returned to every role while the UI treats it as operator-only
-
-**File:** backend/app/routers/deals.py:49
-**Found:** 2026-11-28 by /audit independent (scope: current; lens: security)
-**Why it matters:** The spec's frontend routes table shows "the source reference for the operator only", and `pages/deals/[id]/index.vue:108` hides it from non-operators. But `to_deal_out` returns `source_reference` to every signed-in user on `GET /deals` and `GET /deals/{id}` (observed: an investor session got the value). `project-overview.md` describes it as the scout-api / sourcing-side id, and coding-standards.md says visibility belongs in the backend, not in hiding items in the frontend. The spec's own `DealOut` contract lists the field without role limits, so the code matches the API table. The spec contradicts itself, which is why this is P2 and not P1.
-**Suggested fix:** Make a spec decision. Either (a) omit or null `source_reference` in `to_deal_out` for non-operators, by passing the caller's role into it, or (b) record that the value is not sensitive and drop the "operator only" wording. Option (a) loses no current requirement.
-**Decision:** 2026-11-28, user chose (a): `source_reference` is operator-only in the API (null for partners and investors). Not yet implemented.
-**Resolution:**
-
 ### F-09 [P3] open - New deal pages repeat the aria-live-inserted-with-v-if pattern
 
 **File:** frontend/app/pages/deals/[id]/edit.vue:140

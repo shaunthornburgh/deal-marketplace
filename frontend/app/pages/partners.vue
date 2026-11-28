@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { PartnerRow } from '~/composables/usePartners'
+import { describeLocation, describeTypes, type PartnerRow } from '~/composables/usePartners'
 
 const SLUG_ERRORS: Record<string, string> = {
   slug_taken: 'That slug is already taken.',
@@ -47,7 +47,7 @@ async function save(partner: PartnerRow) {
 </script>
 
 <template>
-  <main class="mx-auto max-w-4xl p-8">
+  <main class="mx-auto max-w-6xl p-8">
     <NuxtLink to="/" class="text-sm text-gray-600 underline">Home</NuxtLink>
     <h1 class="mt-2 text-2xl font-semibold">Partners</h1>
     <p class="mt-1 text-sm" aria-live="polite">{{ status }}</p>
@@ -60,6 +60,7 @@ async function save(partner: PartnerRow) {
         <tr>
           <th scope="col" class="px-4 py-3 font-medium">Partner</th>
           <th scope="col" class="px-4 py-3 font-medium">Landing page slug</th>
+          <th scope="col" class="px-4 py-3 font-medium">Deal criteria</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-200">
@@ -86,6 +87,14 @@ async function save(partner: PartnerRow) {
               </button>
               <p v-if="rowErrors[partner.user_id]" :id="`slug-error-${partner.user_id}`" role="alert" class="w-full text-red-600">{{ rowErrors[partner.user_id] }}</p>
             </form>
+          </td>
+          <td class="px-4 py-3 align-top">
+            <p>{{ describeTypes(partner.criteria) }}</p>
+            <p class="text-gray-600">{{ describeLocation(partner.criteria) }}</p>
+            <details class="mt-2">
+              <summary class="cursor-pointer font-medium underline">Edit criteria</summary>
+              <CriteriaEditor :partner="partner" @saved="(row) => Object.assign(partner, row)" />
+            </details>
           </td>
         </tr>
       </tbody>

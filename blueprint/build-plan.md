@@ -21,7 +21,7 @@ Start with your first real slice of functionality.
 - [x] 1. **Project scaffolding & auth skeleton** — FastAPI + Nuxt Docker setup, basic user model, invite-only signup
 - [x] 2. **Deal model & catalogue** — Deal CRUD (operator), public list + detail with filters
 - [x] 3. **Sourcer attribution** — Referral codes, landing pages `/s/{slug}`, cookie + account linking
-- [ ] 4. **Partner visibility rules** — Partner tags + geography, deal tags, server-side filtering
+- [x] 4. **Partner visibility rules** — Partner tags + geography, deal tags, server-side filtering
 - [ ] 5. **Reservation lock** — 72-hour exclusive window, status machine, countdown
 - [ ] 6. **Stripe deposit** — Pay deposit to reserve, webhook handling, release on expiry
 - [ ] 7. **Partner invite tools** — Personal invite link, QR code (view + download), one-tap share sheet, basic invite activity
