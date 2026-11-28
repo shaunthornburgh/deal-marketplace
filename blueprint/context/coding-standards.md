@@ -108,9 +108,17 @@ of the switch; the skills and `ai-interaction.md` only point back here.
 - **What to test (the scope rule):** pure logic where a wrong answer is possible -
   parsers, formatters, validators, id/slug builders, service functions. These have
   assertable inputs and outputs and real edge cases (empty, missing, malformed).
-- **What not to test:** UI components and integration-level surfaces (render or
-  export routes, anything driving a real browser or external service). Verify those
-  with a screenshot and the build, not brittle unit tests.
+- **What not to test:** UI components and integration surfaces that depend on a real
+  browser or an external service (render routes, Stripe, email delivery). Verify those
+  with a screenshot, the build, or a manual check, not brittle unit tests.
+- **Database-backed API tests (expected for risky boundaries):** authorization and
+  visibility rules, state machines, money-adjacent flows, and race guarantees get API
+  tests in `backend/tests/api/` that use `httpx.AsyncClient` with `ASGITransport` against
+  the separate `deal_test` database (see `tests/conftest.py` and `tests/factories.py`).
+  Sign in with the `login` fixture rather than magic links, and stub outgoing email with
+  `monkeypatch`. For races, prefer a deterministic lock-queue test (hold a row lock and
+  queue requests behind it) over timing-based concurrency, which can miss the window.
+  When a test guards a fixed bug, check it fails with the bug temporarily reintroduced.
 - **The gate (when a runner is configured):** a build step that adds in-scope logic
   must ship a passing test in the same reviewable diff. The project's test command
   must be green before the step is approved, before any checkpoint commit, and

@@ -117,6 +117,9 @@ Backend (`backend/`, pip with `requirements.txt`):
 
 - Test (backend, pytest): `docker compose exec backend pytest`
   - Focused: `docker compose exec backend pytest tests/test_invite_status.py -q`
+  - API tests only: `docker compose exec backend pytest tests/api -q`. They use a separate
+    `deal_test` database on the Compose Postgres, created and migrated automatically on
+    first run, and never touch the dev `deal` database.
   - New backend dependencies need an image rebuild: `docker compose up --build backend`
 
 The backend test command is the test gate for logic-bearing steps. The frontend
