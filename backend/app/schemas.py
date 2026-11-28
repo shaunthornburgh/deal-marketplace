@@ -15,7 +15,8 @@ from pydantic import (
 )
 
 from app.deals import PROPERTY_TYPES
-from app.models import DealStatus, Role
+from app.models import AccessRequestStatus, DealStatus, Role
+from app.partners import is_valid_phone, is_valid_slug
 
 NormalizedEmail = Annotated[EmailStr, AfterValidator(lambda v: v.strip().lower())]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -201,3 +202,76 @@ class DealFilters(BaseModel):
         ):
             raise ValueError("min_price_pence must not exceed max_price_pence")
         return self
+
+
+def _check_phone(value: str) -> str:
+    if not is_valid_phone(value):
+        raise ValueError("must be a phone number with at least 7 digits")
+    return value
+
+
+def _check_slug(value: str) -> str:
+    if not is_valid_slug(value):
+        raise ValueError("must be 3-50 lowercase letters, digits and single hyphens")
+    return value
+
+
+Phone = Annotated[str, StringConstraints(strip_whitespace=True, max_length=20), AfterValidator(_check_phone)]
+Bio = Annotated[str, Field(max_length=1_000)]
+Slug = Annotated[str, StringConstraints(strip_whitespace=True), AfterValidator(_check_slug)]
+
+
+class LandingOut(BaseModel):
+    slug: str
+    display_name: str
+    bio: str
+
+    model_config = {"from_attributes": True}
+
+
+class AccessRequestIn(BaseModel):
+    name: Name
+    email: NormalizedEmail
+    phone: Phone
+
+    model_config = {"extra": "forbid"}
+
+
+class AccessRequestOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    email: str
+    phone: str
+    status: AccessRequestStatus
+    created_at: datetime
+    decided_at: datetime | None
+
+    model_config = {"from_attributes": True}
+
+
+class PartnerProfilePatch(BaseModel):
+    display_name: Name | None = None
+    bio: Bio | None = None
+
+    model_config = {"extra": "forbid"}
+
+    @model_validator(mode="after")
+    def _no_nulls(self) -> Self:
+        nulled = [name for name in self.model_fields_set if getattr(self, name) is None]
+        if nulled:
+            raise ValueError(f"cannot be null: {', '.join(sorted(nulled))}")
+        return self
+
+
+class PartnerRow(BaseModel):
+    user_id: uuid.UUID
+    email: str
+    display_name: str
+    slug: str
+    created_at: datetime
+
+
+class PartnerSlugPatch(BaseModel):
+    slug: Slug
+
+    model_config = {"extra": "forbid"}

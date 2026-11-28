@@ -9,20 +9,24 @@ from app.models import Role, Session, User
 from app.security import SESSION_COOKIE, hash_token, now
 
 
-async def get_current_user(
+async def get_optional_user(
     db: AsyncSession = Depends(get_session),
     session_token: str | None = Cookie(default=None, alias=SESSION_COOKIE),
-) -> User:
+) -> User | None:
     if not session_token:
-        raise HTTPException(status_code=401, detail="not_authenticated")
+        return None
     session = await db.scalar(
         select(Session).where(
             Session.token_hash == hash_token(session_token), Session.expires_at > now()
         )
     )
-    if session is None:
+    return session.user if session is not None else None
+
+
+async def get_current_user(user: User | None = Depends(get_optional_user)) -> User:
+    if user is None:
         raise HTTPException(status_code=401, detail="not_authenticated")
-    return session.user
+    return user
 
 
 def require_roles(*roles: Role) -> Callable[..., Awaitable[User]]:

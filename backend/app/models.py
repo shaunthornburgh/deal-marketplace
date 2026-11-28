@@ -11,10 +11,12 @@ from sqlalchemy import (
     Enum,
     Float,
     ForeignKey,
+    Index,
     Numeric,
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -63,6 +65,7 @@ class Invite(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     accepted_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    access_request_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("access_requests.id"))
 
     invited_by: Mapped[User] = relationship(foreign_keys=[invited_by_id], lazy="joined")
 
@@ -137,4 +140,65 @@ class DealPhoto(Base):
     deal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("deals.id", ondelete="CASCADE"), index=True)
     filename: Mapped[str] = mapped_column(String(64))
     content_type: Mapped[str] = mapped_column(String(32))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class PartnerProfile(Base):
+    __tablename__ = "partner_profiles"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    slug: Mapped[str] = mapped_column(String(50), unique=True)
+    display_name: Mapped[str] = mapped_column(String(100))
+    bio: Mapped[str] = mapped_column(Text, server_default="")
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _created_at()
+
+    user: Mapped[User] = relationship(lazy="joined")
+
+
+class AccessRequestStatus(str, enum.Enum):
+    pending = "pending"
+    approved = "approved"
+    dismissed = "dismissed"
+
+
+class AccessRequest(Base):
+    __tablename__ = "access_requests"
+    __table_args__ = (
+        Index(
+            "uq_access_requests_pending_partner_email",
+            "partner_id",
+            "email",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    partner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    email: Mapped[str] = mapped_column(String(320))
+    phone: Mapped[str] = mapped_column(String(20))
+    status: Mapped[AccessRequestStatus] = mapped_column(
+        Enum(AccessRequestStatus, name="access_request_status"),
+        server_default=AccessRequestStatus.pending.value,
+    )
+    created_at: Mapped[datetime] = _created_at()
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AttributionSource(str, enum.Enum):
+    landing_page = "landing_page"
+    invite = "invite"
+    recommend_send = "recommend_send"
+
+
+class InvestorAttribution(Base):
+    __tablename__ = "investor_attributions"
+
+    investor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    partner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    source: Mapped[AttributionSource] = mapped_column(Enum(AttributionSource, name="attribution_source"))
     created_at: Mapped[datetime] = _created_at()

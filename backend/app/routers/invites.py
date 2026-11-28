@@ -1,6 +1,7 @@
 import logging
+import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
 from sqlalchemy import Select, exists, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,10 +10,11 @@ from app.config import settings
 from app.db import get_session
 from app.deps import require_roles
 from app.email import send_email
-from app.models import Invite, Role, User
+from app.models import AccessRequest, Invite, InvestorAttribution, PartnerProfile, Role, User
+from app.partners import resolve_attribution, slugify_name, unique_slug
 from app.routers.auth import start_session
 from app.schemas import AcceptInvite, InviteCreate, InviteOut, InvitePreview, InviterOut, UserOut
-from app.security import INVITE_TTL, hash_token, new_token, now
+from app.security import INVITE_TTL, REF_COOKIE, hash_token, new_token, now
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/invites", tags=["invites"])
@@ -30,7 +32,7 @@ def _status(invite: Invite) -> str:
     return "pending"
 
 
-def _invite_out(invite: Invite) -> InviteOut:
+def invite_out(invite: Invite) -> InviteOut:
     return InviteOut(
         id=invite.id,
         email=invite.email,
@@ -50,49 +52,64 @@ def _pending_by_hash(token: str) -> Select[tuple[Invite]]:
     )
 
 
-@router.post("", status_code=201, response_model=InviteOut)
-async def create_invite(
-    payload: InviteCreate,
-    inviter: User = Depends(require_roles(Role.operator, Role.partner)),
-    db: AsyncSession = Depends(get_session),
-) -> InviteOut:
-    if inviter.role == Role.partner and payload.role != Role.investor.value:
+async def issue_invite(
+    db: AsyncSession,
+    inviter: User,
+    email: str,
+    role: Role,
+    access_request_id: uuid.UUID | None = None,
+) -> Invite:
+    """Create an invite in the caller's transaction and email it. The caller commits.
+
+    On an email failure the transaction is rolled back and 502 is raised.
+    """
+    if inviter.role == Role.partner and role != Role.investor:
         raise HTTPException(status_code=403, detail="forbidden")
-    if await db.scalar(select(exists().where(User.email == payload.email))):
+    if await db.scalar(select(exists().where(User.email == email))):
         raise HTTPException(status_code=409, detail="user_exists")
     pending = exists().where(
-        Invite.email == payload.email, Invite.accepted_at.is_(None), Invite.expires_at > now()
+        Invite.email == email, Invite.accepted_at.is_(None), Invite.expires_at > now()
     )
     if await db.scalar(select(pending)):
         raise HTTPException(status_code=409, detail="invite_pending")
 
     token = new_token()
     invite = Invite(
-        email=payload.email,
-        role=Role(payload.role),
+        email=email,
+        role=role,
         token_hash=hash_token(token),
         invited_by_id=inviter.id,
         expires_at=now() + INVITE_TTL,
+        access_request_id=access_request_id,
     )
     db.add(invite)
     await db.flush()
 
     link = f"{settings.frontend_base_url}/invite/{token}"
     body = (
-        f"{inviter.name} has invited you to join Deal Marketplace as {payload.role}.\n\n"
+        f"{inviter.name} has invited you to join Deal Marketplace as {role.value}.\n\n"
         f"Accept your invite here:\n\n{link}\n\n"
         "The invite is valid for 7 days and can be used once.\n"
     )
     try:
-        await send_email(payload.email, "You're invited to Deal Marketplace", body)
+        await send_email(email, "You're invited to Deal Marketplace", body)
     except Exception:
         logger.exception("Failed to send invite email")
         await db.rollback()
         raise HTTPException(status_code=502, detail="email_failed")
+    return invite
 
+
+@router.post("", status_code=201, response_model=InviteOut)
+async def create_invite(
+    payload: InviteCreate,
+    inviter: User = Depends(require_roles(Role.operator, Role.partner)),
+    db: AsyncSession = Depends(get_session),
+) -> InviteOut:
+    invite = await issue_invite(db, inviter, payload.email, Role(payload.role))
     await db.commit()
     await db.refresh(invite, ["invited_by"])
-    return _invite_out(invite)
+    return invite_out(invite)
 
 
 @router.get("", response_model=list[InviteOut])
@@ -104,7 +121,7 @@ async def list_invites(
     if user.role == Role.partner:
         query = query.where(Invite.invited_by_id == user.id)
     invites = await db.scalars(query)
-    return [_invite_out(invite) for invite in invites]
+    return [invite_out(invite) for invite in invites]
 
 
 @router.get("/{token}", response_model=InvitePreview)
@@ -121,6 +138,7 @@ async def accept_invite(
     payload: AcceptInvite,
     response: Response,
     db: AsyncSession = Depends(get_session),
+    ref_partner: str | None = Cookie(default=None, alias=REF_COOKIE),
 ) -> User:
     invite = await db.scalar(_pending_by_hash(token).with_for_update(of=Invite))
     if invite is None:
@@ -142,6 +160,39 @@ async def accept_invite(
         .where(Invite.id == invite.id)
         .values(accepted_at=now(), accepted_user_id=user.id)
     )
+    if user.role == Role.partner:
+        slug = await unique_slug(db, slugify_name(user.name))
+        db.add(PartnerProfile(user_id=user.id, slug=slug, display_name=user.name))
+    attribution = resolve_attribution(
+        user.role,
+        await _request_partner_id(db, invite),
+        invite.invited_by_id,
+        invite.invited_by.role,
+        await _cookie_partner_id(db, ref_partner),
+    )
+    if attribution is not None:
+        partner_id, source = attribution
+        db.add(InvestorAttribution(investor_id=user.id, partner_id=partner_id, source=source))
     start_session(db, response, user.id)
     await db.commit()
+    response.delete_cookie(REF_COOKIE, path="/", httponly=True, samesite="lax", secure=settings.cookie_secure)
     return user
+
+
+async def _request_partner_id(db: AsyncSession, invite: Invite) -> uuid.UUID | None:
+    if invite.access_request_id is None:
+        return None
+    return await db.scalar(
+        select(AccessRequest.partner_id).where(AccessRequest.id == invite.access_request_id)
+    )
+
+
+async def _cookie_partner_id(db: AsyncSession, raw: str | None) -> uuid.UUID | None:
+    if not raw:
+        return None
+    try:
+        partner_id = uuid.UUID(raw)
+    except ValueError:
+        return None
+    is_partner = exists().where(User.id == partner_id, User.role == Role.partner)
+    return partner_id if await db.scalar(select(is_partner)) else None

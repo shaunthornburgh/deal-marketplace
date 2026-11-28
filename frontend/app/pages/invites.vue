@@ -26,6 +26,7 @@ const BADGES: Record<Invite['status'], string> = {
 const api = useApi()
 const { user } = useAuth()
 const isOperator = computed(() => user.value?.role === 'operator')
+const isPartner = computed(() => user.value?.role === 'partner')
 
 const email = ref('')
 const role = ref<'partner' | 'investor'>('investor')
@@ -66,6 +67,10 @@ async function send() {
   } finally {
     sending.value = false
   }
+}
+
+function addInvite(invite: unknown) {
+  invites.value = [invite as Invite, ...invites.value]
 }
 
 function formatDate(value: string) {
@@ -109,6 +114,8 @@ function formatDate(value: string) {
         {{ sending ? 'Sending...' : 'Send invite' }}
       </button>
     </form>
+
+    <AccessRequests v-if="isPartner" @invited="addInvite" />
 
     <section class="mt-8" aria-labelledby="sent-heading">
       <h2 id="sent-heading" class="text-lg font-semibold">Sent invites</h2>

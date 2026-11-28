@@ -1,6 +1,8 @@
 <script setup lang="ts">
 const { user, logout } = useAuth()
 const canInvite = computed(() => user.value?.role === 'operator' || user.value?.role === 'partner')
+const isPartner = computed(() => user.value?.role === 'partner')
+const isOperator = computed(() => user.value?.role === 'operator')
 const signingOut = ref(false)
 const signOutError = ref('')
 
@@ -36,6 +38,20 @@ async function signOut() {
         class="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"
       >
         Invites
+      </NuxtLink>
+      <NuxtLink
+        v-if="isPartner"
+        to="/profile"
+        class="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"
+      >
+        My profile
+      </NuxtLink>
+      <NuxtLink
+        v-if="isOperator"
+        to="/partners"
+        class="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"
+      >
+        Partners
       </NuxtLink>
       <button
         type="button"

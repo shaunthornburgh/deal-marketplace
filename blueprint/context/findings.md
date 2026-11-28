@@ -55,3 +55,19 @@
 **Why it matters:** The "Saved." confirmation (`edit.vue:140`), "Uploading..." (`edit.vue:131`), and the "Loading deal..." messages (`edit.vue:93`, `pages/deals/[id]/index.vue:44`) put `aria-live="polite"` on an element that `v-if` creates together with its text, so screen readers may not announce them. This is the same pattern as F-06, but in new files from this feature. The catalogue page does it correctly, with an always-rendered live `<section>` (`pages/deals/index.vue:114`).
 **Suggested fix:** Keep one always-rendered live-region element per status message and change only its text, as `deals/index.vue` does. No current requirement is lost.
 **Resolution:**
+
+### F-12 [P3] open - Access-request response time reveals whether an email has an account
+
+**File:** backend/app/routers/landing.py:57
+**Found:** 2026-11-28 by /audit independent (scope: current; lenses: quality, security, performance, tests)
+**Why it matters:** The spec says the 202 response "does not reveal who has an account". Status and body are identical, but only the no-account branch runs the insert and commit. Measured locally over 8 requests each: existing-user email about 2.4-3.0 ms, already-pending email about 3.3-4.1 ms. This is the same class as F-05, but on a new public, unauthenticated endpoint with no rate limiting (out of scope). It is P3 for the same reasons as F-05: invite-only, low scale, and a small gap over a real network.
+**Suggested fix:** Run the same work in both branches (for example, always run the guarded insert as a single `INSERT ... SELECT ... WHERE NOT EXISTS (user)` statement and commit), or record an explicit decision to accept the gap along with F-05. No current requirement is lost.
+**Resolution:**
+
+### F-13 [P3] unverified - Concurrent partner invite acceptances with the same name can 500 on the slug unique constraint
+
+**File:** backend/app/routers/invites.py:164
+**Found:** 2026-11-28 by /audit independent (scope: current; lenses: quality, security, performance, tests)
+**Why it matters:** `unique_slug` reads taken slugs and then inserts without a lock or retry. Two partners with names that slugify the same, accepting at the same moment, can both pick the same slug. The second commit then raises an unhandled `IntegrityError` (500). The transaction rolls back cleanly and the user can retry, so there is no data loss. Not reproduced: it needs a timed race.
+**Suggested fix:** Catch `IntegrityError` on the accept commit and retry once with a fresh `unique_slug`, or accept the risk at current scale. No current requirement is lost.
+**Resolution:**

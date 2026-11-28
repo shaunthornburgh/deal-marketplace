@@ -18,3 +18,6 @@ def hash_token(token: str) -> str:
 
 def now() -> datetime:
     return datetime.now(timezone.utc)
+
+REF_COOKIE = "ref_partner"
+REF_COOKIE_TTL = timedelta(days=30)
