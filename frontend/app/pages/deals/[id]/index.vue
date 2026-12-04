@@ -50,89 +50,101 @@ async function confirmDelete() {
     <p v-else-if="state === 'error'" class="mt-6 text-error" role="alert">{{ UNEXPECTED_ERROR }}</p>
 
     <article v-else-if="deal" class="mt-4">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <h1 class="text-2xl font-semibold text-highlighted">{{ deal.title }}</h1>
-        <div v-if="isOperator" class="flex gap-2">
-          <UButton :to="`/deals/${deal.id}/edit`" color="neutral" variant="outline" label="Edit" />
-          <UButton color="error" variant="outline" label="Delete" @click="confirming = true" />
-        </div>
-      </div>
-
-      <UAlert
-        v-if="confirming"
-        class="mt-4"
-        color="error"
-        variant="subtle"
-        role="alertdialog"
-        aria-labelledby="confirm-title"
-      >
-        <template #title>
-          <span id="confirm-title">Delete this deal and its photos? This can't be undone.</span>
-        </template>
-        <template #description>
-          <div class="mt-2 flex gap-2">
-            <UButton color="error" :loading="deleting" :label="deleting ? 'Deleting...' : 'Delete deal'" @click="confirmDelete" />
-            <UButton color="neutral" variant="outline" label="Cancel" :disabled="deleting" @click="confirming = false" />
+      <section aria-label="Deal overview" class="grid gap-6 lg:grid-cols-12">
+        <div class="lg:col-span-5">
+          <div class="relative aspect-[4/3] overflow-hidden rounded-lg bg-elevated">
+            <img
+              v-if="deal.photos[0]"
+              :src="photoSrc(deal.photos[0])"
+              :alt="`${deal.title} photo 1`"
+              loading="lazy"
+              class="size-full object-cover"
+            >
+            <div v-else class="flex size-full items-center justify-center text-sm text-toned">No photos</div>
+            <!-- Opaque badges so they stay readable over any photo. -->
+            <ul v-if="deal.property_type_tags.length" class="absolute inset-x-3 top-3 flex flex-wrap gap-1" aria-label="Property types">
+              <li v-for="tag in deal.property_type_tags" :key="tag">
+                <UBadge color="neutral" variant="outline" class="bg-default" :label="tag" />
+              </li>
+            </ul>
           </div>
-          <p v-if="deleteError" role="alert" class="mt-2 text-sm">{{ deleteError }}</p>
-        </template>
-      </UAlert>
+          <div v-if="deal.photos.length > 1" class="mt-2 grid grid-cols-4 gap-2">
+            <img
+              v-for="(photo, index) in deal.photos.slice(1)"
+              :key="photo.id"
+              :src="photoSrc(photo)"
+              :alt="`${deal.title} photo ${index + 2}`"
+              loading="lazy"
+              class="aspect-square w-full rounded-md object-cover"
+            >
+          </div>
+        </div>
 
-      <div v-if="deal.photos.length" class="mt-6 grid gap-3 sm:grid-cols-2">
-        <img
-          v-for="(photo, index) in deal.photos"
-          :key="photo.id"
-          :src="photoSrc(photo)"
-          :alt="`${deal.title} photo ${index + 1}`"
-          loading="lazy"
-          class="h-56 w-full rounded-lg object-cover"
-        >
-      </div>
-      <div v-else class="mt-6 flex h-40 items-center justify-center rounded-lg bg-elevated text-sm text-toned">No photos</div>
+        <div class="flex flex-col gap-4 lg:col-span-7">
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-muted tabular-nums">
+            <p>
+              {{ deal.outcode }}<template v-if="deal.lat !== null && deal.lng !== null"> · {{ deal.lat }}, {{ deal.lng }}</template>
+            </p>
+            <p v-if="isOperator && deal.source_reference">Ref {{ deal.source_reference }}</p>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <h1 class="text-2xl font-semibold text-highlighted">{{ deal.title }}</h1>
+            <div v-if="isOperator" class="flex gap-2">
+              <UButton :to="`/deals/${deal.id}/edit`" color="neutral" variant="outline" label="Edit" />
+              <UButton color="error" variant="outline" label="Delete" @click="confirming = true" />
+            </div>
+          </div>
+
+          <UAlert
+            v-if="confirming"
+            color="error"
+            variant="subtle"
+            role="alertdialog"
+            aria-labelledby="confirm-title"
+          >
+            <template #title>
+              <span id="confirm-title">Delete this deal and its photos? This can't be undone.</span>
+            </template>
+            <template #description>
+              <div class="mt-2 flex gap-2">
+                <UButton color="error" :loading="deleting" :label="deleting ? 'Deleting...' : 'Delete deal'" @click="confirmDelete" />
+                <UButton color="neutral" variant="outline" label="Cancel" :disabled="deleting" @click="confirming = false" />
+              </div>
+              <p v-if="deleteError" role="alert" class="mt-2 text-sm">{{ deleteError }}</p>
+            </template>
+          </UAlert>
+
+          <section aria-labelledby="analysis-heading">
+            <h2 id="analysis-heading" class="text-sm font-medium text-muted">Analysis summary</h2>
+            <p v-if="deal.analysis_summary" class="mt-1 whitespace-pre-line text-default">{{ deal.analysis_summary }}</p>
+            <p v-else class="mt-1 text-sm text-muted">No analysis summary yet.</p>
+          </section>
+        </div>
+      </section>
+
+      <section aria-label="Headline metrics" class="mt-6 grid gap-4 sm:grid-cols-3">
+        <UCard>
+          <dl>
+            <dt class="text-sm text-muted">Asking price</dt>
+            <dd class="mt-1 text-2xl font-semibold text-highlighted tabular-nums">{{ formatPrice(deal.price_pence) }}</dd>
+          </dl>
+        </UCard>
+        <UCard>
+          <dl>
+            <dt class="text-sm text-muted">Yield</dt>
+            <dd class="mt-1 text-2xl font-semibold text-primary tabular-nums">{{ deal.yield_pct }}%</dd>
+          </dl>
+        </UCard>
+        <UCard>
+          <dl>
+            <dt class="text-sm text-muted">Status</dt>
+            <dd class="mt-2"><UBadge :color="STATUS_BADGES[deal.status]" variant="subtle" size="lg" :label="deal.status" /></dd>
+          </dl>
+        </UCard>
+      </section>
 
       <ReservationPanel :deal="deal" @changed="load" />
-
-      <UCard class="mt-6">
-        <dl class="grid gap-4 sm:grid-cols-3">
-          <div>
-            <dt class="text-sm text-muted">Price</dt>
-            <dd class="text-xl font-semibold text-highlighted">{{ formatPrice(deal.price_pence) }}</dd>
-          </div>
-          <div>
-            <dt class="text-sm text-muted">Yield</dt>
-            <dd class="text-xl font-semibold text-highlighted">{{ deal.yield_pct }}%</dd>
-          </div>
-          <div>
-            <dt class="text-sm text-muted">Status</dt>
-            <dd><UBadge :color="STATUS_BADGES[deal.status]" variant="subtle" :label="deal.status" /></dd>
-          </div>
-          <div>
-            <dt class="text-sm text-muted">Property types</dt>
-            <dd class="mt-1 flex flex-wrap gap-1">
-              <UBadge v-for="tag in deal.property_type_tags" :key="tag" color="neutral" variant="soft" size="sm" :label="tag" />
-            </dd>
-          </div>
-          <div>
-            <dt class="text-sm text-muted">Location</dt>
-            <dd>
-              {{ deal.outcode }}
-              <span v-if="deal.lat !== null && deal.lng !== null" class="text-sm text-muted">({{ deal.lat }}, {{ deal.lng }})</span>
-            </dd>
-          </div>
-          <div v-if="isOperator && deal.source_reference">
-            <dt class="text-sm text-muted">Source reference</dt>
-            <dd>{{ deal.source_reference }}</dd>
-          </div>
-        </dl>
-      </UCard>
-
-      <UCard class="mt-6">
-        <section aria-labelledby="analysis-heading">
-          <h2 id="analysis-heading" class="font-semibold text-highlighted">Analysis summary</h2>
-          <p v-if="deal.analysis_summary" class="mt-2 whitespace-pre-line text-default">{{ deal.analysis_summary }}</p>
-          <p v-else class="mt-2 text-sm text-muted">No analysis summary yet.</p>
-        </section>
-      </UCard>
     </article>
   </main>
 </template>

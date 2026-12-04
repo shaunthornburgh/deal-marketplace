@@ -12,7 +12,6 @@ const NAV: (NavigationMenuItem & { to: string, roles?: Role[] })[] = [
   { label: 'Deals', to: '/deals', icon: 'i-lucide-building-2' },
   { label: 'Invites', to: '/invites', icon: 'i-lucide-mail-plus', roles: ['operator', 'partner'] },
   { label: 'Partners', to: '/partners', icon: 'i-lucide-handshake', roles: ['operator'] },
-  { label: 'My profile', to: '/profile', icon: 'i-lucide-user', roles: ['partner'] },
 ]
 
 // Shows only links the auth middleware allows for this role; the middleware stays the authority.
@@ -26,7 +25,9 @@ const navItems = computed(() => {
     }))
 })
 
-const pageTitle = computed(() => navItems.value.find(item => item.active)?.label ?? 'Deal Marketplace')
+const pageTitle = computed(() =>
+  navItems.value.find(item => item.active)?.label
+  ?? (route.path.startsWith('/profile') ? 'My profile' : 'Deal Marketplace'))
 const isOperator = computed(() => user.value?.role === 'operator')
 
 async function signOut() {
@@ -38,8 +39,10 @@ async function signOut() {
   }
 }
 
+// My profile is partner-only, matching the auth middleware's /profile rule.
 const accountMenu = computed(() => [
   [{ label: user.value?.name ?? 'Account', description: user.value?.role, type: 'label' as const }],
+  ...(user.value?.role === 'partner' ? [[{ label: 'My profile', icon: 'i-lucide-user', to: '/profile' }]] : []),
   [{ label: 'Sign out', icon: 'i-lucide-log-out', onSelect: signOut }],
 ])
 

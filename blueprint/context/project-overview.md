@@ -37,7 +37,7 @@ All access is invite-only; there is no anonymous or self-serve tier.
 5. **Reservation lock** - 72-hour exclusive window, deal status machine, countdown. **Headline feature with 8.**
 6. **Adopt Nuxt UI** - switch the frontend to `@nuxt/ui` v4: module + CSS entry, `UApp`, pages and components converted to Nuxt UI components.
 7. **App shell & page layouts** - restyle to the reference repo `shaunthornburgh/jv-hub` (its font and look, with primary teal and neutral slate) and the Stitch mockups in `blueprint/reference/`, using real data only. Split into:
-   - **7a. Theme & app shell** - jv-hub colours and font, light default with a colour-mode toggle, left sidebar + sticky top bar with role-based navigation.
+   - **7a. Theme & app shell** - primary teal and neutral slate with the jv-hub font, light default with a colour-mode toggle, left sidebar + sticky top bar with role-based navigation.
    - **7b. Deal listing cards** - catalogue cards with KPIs from real deal data (`listings.html`).
    - **7c. Investor appraisal layout** - deal detail laid out like `appraisal.html`, real deal data only.
 8. **Stripe deposit** - pay deposit to reserve, webhook handling, release on expiry.
@@ -160,6 +160,7 @@ Clean, professional, investor-focused. Light theme by default with a dark-mode t
 
 > Resolve in the plans, then re-run `/overview`.
 
+- **Feature 7 still points at `prototypes/`:** the build-plan line says the Stitch mockups are in `prototypes/`, but they now live in `blueprint/reference/` (as 7a-7c say).
 - **Appraisal data:** the appraisal mockup shows financials and comparables the Deal model lacks. 7c uses existing fields only; richer analysis may arrive with re-analysis (feature 13).
 - **Feature 1 includes scaffolding**, which is already done. Consider narrowing it to "Auth skeleton".
 - **"Public list" in feature 2** conflicts with invite-only access. Presumably means visible to signed-in users.
