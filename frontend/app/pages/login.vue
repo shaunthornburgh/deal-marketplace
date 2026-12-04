@@ -1,4 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'public' })
+
 const api = useApi()
 const email = ref('')
 const sending = ref(false)

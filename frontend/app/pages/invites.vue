@@ -85,8 +85,7 @@ function formatDate(value: string) {
 
 <template>
   <main class="mx-auto max-w-2xl px-4 py-8">
-    <UButton to="/" variant="link" color="neutral" class="px-0" label="Home" />
-    <h1 class="mt-2 text-2xl font-semibold text-highlighted">Invites</h1>
+    <h1 class="text-2xl font-semibold text-highlighted">Invites</h1>
 
     <UCard class="mt-6">
       <form class="space-y-4" novalidate @submit.prevent="send">

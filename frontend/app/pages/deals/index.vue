@@ -80,8 +80,7 @@ function clearFilters() {
   <main class="mx-auto max-w-6xl px-4 py-8">
     <div class="flex items-end justify-between gap-4">
       <div>
-        <UButton to="/" variant="link" color="neutral" class="px-0" label="Home" />
-        <h1 class="mt-2 text-2xl font-semibold text-highlighted">Deals</h1>
+        <h1 class="text-2xl font-semibold text-highlighted">Deals</h1>
       </div>
       <UButton v-if="isOperator" to="/deals/new" label="New deal" />
     </div>
@@ -135,7 +134,7 @@ function clearFilters() {
                 loading="lazy"
                 class="h-44 w-full rounded-t-lg object-cover"
               >
-              <div v-else class="flex h-44 items-center justify-center rounded-t-lg bg-elevated text-sm text-muted">No photo</div>
+              <div v-else class="flex h-44 items-center justify-center rounded-t-lg bg-elevated text-sm text-toned">No photo</div>
               <div class="p-4">
                 <div class="flex items-start justify-between gap-2">
                   <h2 class="font-semibold text-highlighted">{{ deal.title }}</h2>

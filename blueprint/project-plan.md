@@ -59,7 +59,7 @@ No subscription or listing fees in the MVP.
 
 ## 7. UI/UX - How should this look and feel?
 
-Clean, professional, investor-focused. Light theme, plenty of white space, clear deal cards with price/yield/status badges. Partner landing pages feel personal but still on-brand. Dashboard for partners emphasises invite tools (link + QR + share) and recommended deals. Deal detail page is scannable with key metrics and a prominent “Reserve for 72 hours” CTA. Mobile-friendly for networking events (QR sharing).
+Clean, professional, investor-focused. Light theme by default, with a colour-mode toggle for dark mode; plenty of white space, clear deal cards with price/yield/status badges. Partner landing pages feel personal but still on-brand. Dashboard for partners emphasises invite tools (link + QR + share) and recommended deals. Deal detail page is scannable with key metrics and a prominent “Reserve for 72 hours” CTA. Mobile-friendly for networking events (QR sharing).
 
 ## 8. Deployment - Where and how will this ship?
 

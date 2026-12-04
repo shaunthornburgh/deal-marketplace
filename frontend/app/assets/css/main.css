@@ -1,2 +1,16 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+
+@theme static {
+  --font-sans: 'Public Sans', sans-serif;
+}
+
+/* Nuxt UI's light-mode 500 shades fall below AA for small text (white on primary
+   buttons, error text, soft badges on tinted backgrounds). Use darker shades in
+   light mode only; dark mode keeps Nuxt UI's defaults, which pass. */
+:root:not(.dark) {
+  --ui-primary: var(--ui-color-primary-700);
+  --ui-success: var(--ui-color-success-800);
+  --ui-warning: var(--ui-color-warning-800);
+  --ui-error: var(--ui-color-error-700);
+}

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { validationFields, type PartnerProfile } from '~/composables/usePartners'
 
+definePageMeta({ layout: 'public' })
+
 const FIELD_MESSAGES: Record<string, string> = {
   name: 'Enter your name.',
   email: 'Enter a valid email address.',

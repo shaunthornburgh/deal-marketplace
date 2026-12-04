@@ -1,6 +1,6 @@
 # Deal Marketplace - Project Overview
 
-<!-- blueprint:source-hash 9df45434284c9f670ba717030e3809637b1936d2b9d569b9d60c888d5d493d36 -->
+<!-- blueprint:source-hash fb9badb78daaad760f7bef321094c99ba40ae54b92660e3d1d7bf9693de3bf73 -->
 
 > Invite-only marketplace where an operator publishes analysed UK commercial and mixed-use property deals, partners sell them to their own investors with automatic attribution, and investors reserve deals with a 72-hour Stripe deposit.
 
@@ -34,21 +34,25 @@ All access is invite-only; there is no anonymous or self-serve tier.
 2. **Deal model & catalogue** - operator deal CRUD; list + detail pages with filters.
 3. **Sourcer attribution** - referral codes, partner landing pages `/s/{slug}`, attribution cookie, linking investor accounts to partners.
 4. **Partner visibility rules** - partner tags + geography vs deal tags/location, filtered server-side.
-5. **Reservation lock** - 72-hour exclusive window, deal status machine, countdown. **Headline feature with 7.**
-6. **Adopt Nuxt UI** - switch the frontend to `@nuxt/ui` v4: add the module and CSS entry, wrap the app in `UApp`, convert existing pages and components from raw Tailwind markup to Nuxt UI components.
-7. **Stripe deposit** - pay deposit to reserve, webhook handling, release on expiry.
-8. **Partner invite tools** - personal invite link, QR code (view + download), share sheet, basic invite activity.
-9. **Partner recommend / send deal** - recommend to linked investors; emailed personalised link to non-users, with attribution.
-10. **Operator direct share** - operator shares/sells any deal directly; 2% fee recorded.
-11. **Sourcer dashboard** - referred buyers, attributed deals, fee-share summary, invite section.
-12. **Re-analysis workflow** - operator updates price, deal marked "Needs re-analysis", job sent to scout-api, updated analysis stored.
-13. **Operator publish flow** - push or import a qualified deal from the sourcing side.
+5. **Reservation lock** - 72-hour exclusive window, deal status machine, countdown. **Headline feature with 8.**
+6. **Adopt Nuxt UI** - switch the frontend to `@nuxt/ui` v4: module + CSS entry, `UApp`, pages and components converted to Nuxt UI components.
+7. **App shell & page layouts** - restyle to the reference repo `shaunthornburgh/jv-hub` (its font and look, with primary teal and neutral slate) and the Stitch mockups in `blueprint/reference/`, using real data only. Split into:
+   - **7a. Theme & app shell** - jv-hub colours and font, light default with a colour-mode toggle, left sidebar + sticky top bar with role-based navigation.
+   - **7b. Deal listing cards** - catalogue cards with KPIs from real deal data (`listings.html`).
+   - **7c. Investor appraisal layout** - deal detail laid out like `appraisal.html`, real deal data only.
+8. **Stripe deposit** - pay deposit to reserve, webhook handling, release on expiry.
+9. **Partner invite tools** - personal invite link, QR code (view + download), share sheet, basic invite activity.
+10. **Partner recommend / send deal** - recommend to linked investors; emailed personalised link to non-users, with attribution.
+11. **Operator direct share** - operator shares/sells any deal directly; 2% fee recorded.
+12. **Sourcer dashboard** - referred buyers, attributed deals, fee-share summary, invite section.
+13. **Re-analysis workflow** - operator updates price, deal marked "Needs re-analysis", job sent to scout-api, updated analysis stored.
+14. **Operator publish flow** - push or import a qualified deal from the sourcing side.
 
 ### Post-MVP
 
-14. **Full purchase flow** - complete Stripe payment and mark Sold.
-15. **Email notifications** - reservation expiry, new matching deals, recommended deals.
-16. **Sourcer-uploaded deals** - sourcers propose their own candidates.
+15. **Full purchase flow** - complete Stripe payment and mark Sold.
+16. **Email notifications** - reservation expiry, new matching deals, recommended deals.
+17. **Sourcer-uploaded deals** - sourcers propose their own candidates.
 
 ## Data model
 
@@ -76,7 +80,7 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 
 - `id` (uuid), `title` (str), `price_pence` (int), `yield_pct` (decimal)
 - `photos` (list of URLs), `analysis_summary` (text) - current analysis
-- `status` (enum: `available` | `reserved` | `sold`; plus a "needs re-analysis" flag from feature 12)
+- `status` (enum: `available` | `reserved` | `sold`; plus a "needs re-analysis" flag from feature 13)
 - `property_type_tags` (list of str)
 - `outcode` (str), `lat` / `lng` (float)
 - `source_reference` (str) - id in scout-api / sourcing side
@@ -117,7 +121,7 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 
 ## Tech stack
 
-- **Nuxt 4 + Nuxt UI v4** (`frontend/`, `@nuxt/ui`) - UI with Nuxt UI components (adopted in feature 6, replacing raw Tailwind markup); talks to the backend over HTTP via `NUXT_PUBLIC_API_BASE`
+- **Nuxt 4 + Nuxt UI v4** (`frontend/`, `@nuxt/ui`) - UI with Nuxt UI components (adopted in feature 6; app shell and layouts in feature 7); talks to the backend over HTTP via `NUXT_PUBLIC_API_BASE`
 - **FastAPI + SQLAlchemy 2.0 async** (`backend/`) - API, auth, visibility rules, fees, webhooks
 - **PostgreSQL 16** - primary database (Alembic migrations)
 - **Stripe** - reservation deposits now, full purchase post-MVP
@@ -131,10 +135,12 @@ Success fees on closed deals only. Operator direct sale: 2% of deal price. Partn
 
 ## UI/UX
 
-Clean, professional, investor-focused. Light theme, lots of white space, mobile-friendly for QR sharing at networking events.
+Clean, professional, investor-focused. Light theme by default with a dark-mode toggle, lots of white space. Mobile-friendly for QR sharing at networking events.
 
-- Deal catalogue - deal cards with price, yield, and status badges; filters
-- Deal detail - scannable key metrics and a prominent "Reserve for 72 hours" CTA
+- **Visual direction (feature 7):** layout from the Stitch mockups in `blueprint/reference/` (`listings.html`, `appraisal.html`, `settings.html`); font and look from jv-hub; colours primary teal and neutral slate. Light theme by default with a colour-mode toggle for dark mode. Mockup content with no backing data (BMV, views/enquiries, compliance, appraisal financials, comparables) is not built.
+- App shell - left sidebar + sticky top bar (feature 7)
+- Deal catalogue - deal cards with price, yield, KPIs, and status badges; filters
+- Deal detail / investor appraisal - scannable key metrics and a prominent "Reserve for 72 hours" CTA
 - `/s/{slug}` - partner landing page, personal but on-brand; sets attribution cookie
 - Partner dashboard - invite tools (link, QR, share) and recommended deals first, plus referred buyers and fee summary
 - Operator screens - deal management, direct share, re-analysis, publish/import
@@ -154,13 +160,14 @@ Clean, professional, investor-focused. Light theme, lots of white space, mobile-
 
 > Resolve in the plans, then re-run `/overview`.
 
+- **Appraisal data:** the appraisal mockup shows financials and comparables the Deal model lacks. 7c uses existing fields only; richer analysis may arrive with re-analysis (feature 13).
 - **Feature 1 includes scaffolding**, which is already done. Consider narrowing it to "Auth skeleton".
 - **"Public list" in feature 2** conflicts with invite-only access. Presumably means visible to signed-in users.
-- **Fees vs Sold status:** features 10 and 11 record and summarise fees, but marking a deal Sold only arrives with post-MVP feature 14. What triggers a FeeRecord in the MVP (operator marking a deal sold manually)?
+- **Fees vs Sold status:** features 11 and 12 record and summarise fees, but marking a deal Sold only arrives with post-MVP feature 15. What triggers a FeeRecord in the MVP (operator marking a deal sold manually)?
 - **Plan section 1 says investors can "buy outright"**, but the full purchase flow is post-MVP.
 - **Re-analysis is a "job" to scout-api** with no workers in MVP. Sync call, or async with a callback/poll? scout-api contract is not described.
 - **Attribution rules**: which partner wins if an investor touches several partners, and does the attribution cookie expire?
 - **Operator-invited investors** see all deals; can a partner later be attributed to them?
 - **Deposit amount** and whether it is refunded on release/expiry are not specified.
-- **Feature 9 sends email**, but no email provider is in the stack.
+- **Feature 10 sends email**, but no email provider is in the stack.
 - **Photo storage** (where uploaded deal photos live) is not specified.

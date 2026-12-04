@@ -1,0 +1,685 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deal Marketplace Listings</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#006D39',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#00C16A',
+        'light-on-primary-container': '#00210D',
+        'light-secondary': '#006D39',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DCFCE7',
+        'light-on-secondary-container': '#004723',
+        'light-tertiary': '#0284C7',
+        'light-on-tertiary': '#131313',
+        'light-tertiary-container': '#E0F2FE',
+        'light-on-tertiary-container': '#004064',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8FAFC',
+        'light-surface-dim': '#E2E8F0',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E2E8F0',
+        'light-surface-container-high': '#E2E8F0',
+        'light-surface-container-highest': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-surface-variant': '#E2E8F0',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-inverse-surface': '#0F172A',
+        'light-inverse-on-surface': '#F8FAFC',
+        'light-inverse-primary': '#43E186',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#43E186',
+        'dark-on-primary': '#00391B',
+        'dark-primary-container': '#00C16A',
+        'dark-on-primary-container': '#00210D',
+        'dark-secondary': '#65FE9F',
+        'dark-on-secondary': '#00391B',
+        'dark-secondary-container': '#00522A',
+        'dark-on-secondary-container': '#C3FFCF',
+        'dark-tertiary': '#93CCFF',
+        'dark-on-tertiary': '#003351',
+        'dark-tertiary-container': '#004B73',
+        'dark-on-tertiary-container': '#CCE5FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F172A',
+        'dark-on-background': '#F8FAFC',
+        'dark-surface': '#0F172A',
+        'dark-surface-dim': '#020617',
+        'dark-surface-bright': '#1E293B',
+        'dark-surface-container-lowest': '#020617',
+        'dark-surface-container-low': '#1E293B',
+        'dark-surface-container': '#1E293B',
+        'dark-surface-container-high': '#334155',
+        'dark-surface-container-highest': '#475569',
+        'dark-on-surface': '#F8FAFC',
+        'dark-surface-variant': '#334155',
+        'dark-on-surface-variant': '#9FACBF',
+        'dark-outline': '#94A3B8',
+        'dark-outline-variant': '#334155',
+        'dark-inverse-surface': '#F8FAFC',
+        'dark-inverse-on-surface': '#0F172A',
+        'dark-inverse-primary': '#006D39',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Left Sidebar -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between p-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Brand Mark -->
+        <div class="flex items-center justify-between gap-gutter-sm px-gutter-xs">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-7 h-7 rounded bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">domain</span>
+            </div>
+            <span class="font-headline text-title-md text-light-on-surface truncate" data-design-text-token="title-md">Deal Marketplace</span>
+          </div>
+          <span class="material-symbols-outlined text-title-md text-light-outline shrink-0" aria-hidden="true">dock_to_right</span>
+        </div>
+
+        <!-- Quick Actions Search -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-outline px-gutter-xs uppercase tracking-wider" data-design-text-token="label-md">Quick actions</span>
+          <label data-component-id="input-field-sidebar" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center w-full">
+            <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Quick search</span>
+            <span class="material-symbols-outlined text-title-md text-light-outline absolute left-gutter-sm pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Jump to deal..." class="w-full rounded border border-light-outline-variant bg-light-surface-container-low pl-9 pr-gutter-sm py-gutter-xs font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+          </label>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Primary" class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-outline px-gutter-xs uppercase tracking-wider" data-design-text-token="label-md">Sourcer desk</span>
+          <a href="#listings" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-light-on-surface" aria-hidden="true">apartment</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Deal listings</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-5 h-5 px-gutter-xs rounded-full bg-light-surface-container-high text-light-on-surface tabular-nums">
+              <span class="font-label text-label-md" data-design-text-token="label-md">6</span>
+            </span>
+          </a>
+          <a href="#enquiries" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">forum</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Buyer enquiries</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-5 h-5 px-gutter-xs rounded-full bg-light-surface-container-high text-light-on-surface tabular-nums">
+              <span class="font-label text-label-md" data-design-text-token="label-md">9</span>
+            </span>
+          </a>
+          <a href="#pipeline" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">view_kanban</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Offer pipeline</span>
+          </a>
+          <a href="#packs" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">folder_open</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Deal packs</span>
+          </a>
+          <a href="#payouts" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Sourcing fees</span>
+          </a>
+        </nav>
+
+        <!-- Compliance & Support -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-outline px-gutter-xs uppercase tracking-wider" data-design-text-token="label-md">Compliance</span>
+          <a href="#aml" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">verified_user</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">AML &amp; PRS status</span>
+          </a>
+          <a href="#settings" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Settings</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Sourcer Profile Footer -->
+      <div class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrD2Suz9S_hfZkDg-uYA65AheOrDBzJiZEMWfQWl_Q2GJ3rpD_Mp5IaUfSB-B9ZBEDkkyLdo-31Djn1UcxP83IK_sfHjVJ4Zt0m4AjclbGRSJn68WIqINjTAjwd_S4yMfgvE2Avy5CgKoRY4hdZaV2fOcG8c0gPoe1fmPTrKd_63L1t4CsCvCK8aMItBYYNiT_xxc9ICQqBTwK4_pt6SGgd48Np041pfskk-6Z92AQWF6F6LbUBMCN8f" alt="Oliver Bennett" class="w-8 h-8 rounded-full object-cover border border-light-outline-variant shrink-0">
+          <div class="flex flex-col min-w-0">
+            <span class="font-label text-label-lg text-light-on-surface truncate" data-design-text-token="label-lg">Oliver Bennett</span>
+            <span class="font-label text-label-md text-light-outline truncate" data-design-text-token="label-md">Northern Yield Partners</span>
+          </div>
+        </div>
+        <span class="material-symbols-outlined text-title-md text-light-outline shrink-0" aria-hidden="true">more_vert</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Sticky Top Bar -->
+      <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-label text-label-lg text-light-on-surface-variant" data-design-text-token="label-lg">Northern Yield Partners</span>
+          <span class="text-light-outline">/</span>
+          <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Deal listings</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative hidden md:flex items-center w-72">
+            <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Search listings</span>
+            <span class="material-symbols-outlined text-title-md text-light-outline absolute left-gutter-sm pointer-events-none" aria-hidden="true">search</span>
+            <input id="deal-search" type="search" placeholder="Search postcode, city, or ID..." class="w-full rounded border border-light-outline-variant bg-light-surface-container-low pl-9 pr-12 py-gutter-xs font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+            <span class="font-mono text-mono-sm text-light-on-surface-variant absolute right-gutter-sm pointer-events-none">⌘K</span>
+          </label>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications</span>
+          </button>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-primary-container text-light-on-primary-container hover:bg-light-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">List new deal</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+
+        <!-- Page Heading & Secondary Actions -->
+        <section class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-lg text-light-on-surface text-balance" data-design-text-token="headline-lg">Your property deal listings</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+              Manage active off-market UK opportunities, monitor buyer pack downloads, and respond to reservation requests.
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Export CSV</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Glanceable KPI Row -->
+        <section aria-label="Listing summary metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Active listings</h2>
+              <span class="material-symbols-outlined text-title-md text-light-outline" aria-hidden="true">real_estate_agent</span>
+            </header>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">4</span>
+              <span class="font-label text-label-md text-light-secondary tabular-nums truncate" data-design-text-token="label-md">2 verified this week</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Buyer enquiries</h2>
+              <span class="material-symbols-outlined text-title-md text-light-outline" aria-hidden="true">mark_email_unread</span>
+            </header>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">19</span>
+              <span class="font-label text-label-md text-light-secondary tabular-nums truncate" data-design-text-token="label-md">9 awaiting reply</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Under offer</h2>
+              <span class="material-symbols-outlined text-title-md text-light-outline" aria-hidden="true">handshake</span>
+            </header>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">1</span>
+              <span class="font-label text-label-md text-light-on-surface-variant tabular-nums truncate" data-design-text-token="label-md">Reservation fee held</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Est. sourcing fees</h2>
+              <span class="material-symbols-outlined text-title-md text-light-outline" aria-hidden="true">currency_pound</span>
+            </header>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">£24,500</span>
+              <span class="font-label text-label-md text-light-on-surface-variant tabular-nums truncate" data-design-text-token="label-md">Across 6 deals</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Filter Bar: Status Tabs + Strategy Filter -->
+        <section aria-label="Filter listings" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-sm flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-sm">
+          <div role="tablist" aria-label="Listing status" class="flex flex-wrap items-center gap-gutter-xs">
+            <button type="button" role="tab" aria-selected="true" data-filter-status="all" class="filter-tab px-gutter-md py-gutter-xs rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">All deals (6)</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-filter-status="active" class="filter-tab px-gutter-md py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Active (4)</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-filter-status="under-offer" class="filter-tab px-gutter-md py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Under offer (1)</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-filter-status="pending" class="filter-tab px-gutter-md py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Pending review (1)</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <select id="strategy-filter" aria-label="Filter by investment strategy" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm py-gutter-xs font-label text-label-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              <option value="all">All strategies</option>
+              <option value="HMO">HMO</option>
+              <option value="BRRR">BRRR</option>
+              <option value="BTL">BTL</option>
+              <option value="Commercial">Commercial / Mixed</option>
+            </select>
+            <select id="sort-filter" aria-label="Sort listings" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm py-gutter-xs font-label text-label-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              <option value="newest">Sort: Most enquiries</option>
+              <option value="yield">Sort: Highest net yield</option>
+              <option value="price-asc">Sort: Price low to high</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Property Deal Cards Grid -->
+        <section aria-label="Property deals" id="deals-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-lg items-stretch">
+
+          <!-- Deal 1: Manchester HMO -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-status="active" data-strategy="HMO" data-search="M14 5AB Manchester Fallowfield HMO DM-409" class="deal-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col h-full">
+            <div class="relative aspect-[16/10] bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAtB9zp-lxpZcC3ULsxnK-DDu_1z57QYIm9aJyiPMMziPQXuQkvBepY6Cc1hRoKiBg3k5PMpiCxbNQv-iuffkdE0a79fZ845T24PIzyr99yedOkx5DryKhw9LyfLGIYpul1gubWIoC-3JtwyJsR116tXzYEs5aq__wwDPvjGLhACXTGbtH30PeTOf9PHhsiwcu9jN7kJy1I9ihaisliW_IO7SXq3I6VgQgo3URQsCMZSImAf7z4JlXozzbK9-4-" alt="6-bed Victorian terraced HMO in Fallowfield, Manchester" class="w-full h-full object-cover">
+              <div class="absolute top-gutter-sm left-gutter-sm flex items-center gap-gutter-xs">
+                <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">HMO</span>
+                </span>
+                <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Active</span>
+                </span>
+              </div>
+            </div>
+            <div class="p-gutter-md flex-1 flex flex-col gap-gutter-md">
+              <header class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">M14 5AB · Manchester</span>
+                  <span class="font-mono text-mono-sm text-light-outline tabular-nums" data-design-text-token="mono-sm">#DM-409</span>
+                </div>
+                <h3 class="font-headline text-title-lg text-light-on-surface truncate" data-design-text-token="title-lg">6-Bed HMO, Fallowfield</h3>
+              </header>
+              <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">Asking</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">£315,000</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">Net yield</span>
+                  <span class="font-mono text-mono-md text-light-secondary tabular-nums" data-design-text-token="mono-md">9.2%</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">BMV</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">16%</span>
+                </div>
+              </div>
+              <footer class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm mt-auto">
+                <span class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">14 views · 5 enquiries</span>
+                <button type="button" class="shrink-0 whitespace-nowrap px-gutter-sm py-gutter-xs rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Manage</span>
+                </button>
+              </footer>
+            </div>
+          </article>
+
+          <!-- Deal 2: Leeds BRRR -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-status="active" data-strategy="BRRR" data-search="LS6 2PQ Leeds Headingley BRRR DM-412" class="deal-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col h-full">
+            <div class="relative aspect-[16/10] bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDi3ds7lriQR17DVH257y3ctEEuK3-tJnWG4sbd5uctiYRzs7HWaSKDdsBct8cMWvhAwhPTsBxBXjDC_MS-tCsPtA2HHlg3sL_-CAAZCRIf-FrvxBfKwZxXEvFz-k47Du39iiAVTQTdBRbBcI5U28N2xMd_z4Nsh4HGq_VG3q6q17vVYVfC3fe4VWVxP4n8B8zFeTrt3aSF2fFkd1pvi2UL9XYu5b_sWArbJAD88jdGptDKlqIsOrL9sg" alt="3-bed Yorkshire stone semi-detached house in Headingley, Leeds" class="w-full h-full object-cover">
+              <div class="absolute top-gutter-sm left-gutter-sm flex items-center gap-gutter-xs">
+                <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">BRRR</span>
+                </span>
+                <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Active</span>
+                </span>
+              </div>
+            </div>
+            <div class="p-gutter-md flex-1 flex flex-col gap-gutter-md">
+              <header class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">LS6 2PQ · Leeds</span>
+                  <span class="font-mono text-mono-sm text-light-outline tabular-nums" data-design-text-token="mono-sm">#DM-412</span>
+                </div>
+                <h3 class="font-headline text-title-lg text-light-on-surface truncate" data-design-text-token="title-lg">3-Bed Stone Semi, Headingley</h3>
+              </header>
+              <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">Asking</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">£192,000</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">Net yield</span>
+                  <span class="font-mono text-mono-md text-light-secondary tabular-nums" data-design-text-token="mono-md">8.4%</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">BMV</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">21%</span>
+                </div>
+              </div>
+              <footer class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm mt-auto">
+                <span class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">22 views · 4 enquiries</span>
+                <button type="button" class="shrink-0 whitespace-nowrap px-gutter-sm py-gutter-xs rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Manage</span>
+                </button>
+              </footer>
+            </div>
+          </article>
+
+          <!-- Deal 3: Birmingham BTL (Under Offer) -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-status="under-offer" data-strategy="BTL" data-search="B15 3TT Birmingham Edgbaston BTL DM-398" class="deal-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col h-full">
+            <div class="relative aspect-[16/10] bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCnKEjYIfoGuxQ_PzRL8dGNt8CvdrTM32XfZOFGqm7pYjfMQhR_U_DT-HNO74e7jcFKNvxRNMQDfO5PBnKtoWWP2w3b7jR4PTROKEpEajSt2UQlO7o2a5WYoZCQidYiKXKNe6XhRCSvm4j4-kwVFm1M1Rf6oaapnqMfRghcqL8TOZvp-pB5X-y-s25l6KsF8w3_Fz7DZDAWC3Kj-Q0CgxqRTbcCXf5yoJxKkgCakYZnSLhjpFwQK6O4eLo2TQw" alt="Modern red-brick townhouse in Edgbaston, Birmingham" class="w-full h-full object-cover">
+              <div class="absolute top-gutter-sm left-gutter-sm flex items-center gap-gutter-xs">
+                <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">BTL</span>
+                </span>
+                <span data-component-id="badge-offer" data-component-type="badge" data-component-variant="info" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-tertiary-container text-light-on-tertiary-container">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Under offer</span>
+                </span>
+              </div>
+            </div>
+            <div class="p-gutter-md flex-1 flex flex-col gap-gutter-md">
+              <header class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">B15 3TT · Birmingham</span>
+                  <span class="font-mono text-mono-sm text-light-outline tabular-nums" data-design-text-token="mono-sm">#DM-398</span>
+                </div>
+                <h3 class="font-headline text-title-lg text-light-on-surface truncate" data-design-text-token="title-lg">4-Bed Townhouse, Edgbaston</h3>
+              </header>
+              <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">Asking</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">£268,000</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">Net yield</span>
+                  <span class="font-mono text-mono-md text-light-secondary tabular-nums" data-design-text-token="mono-md">7.8%</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">BMV</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">14%</span>
+                </div>
+              </div>
+              <footer class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm mt-auto">
+                <span class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">Reserved · £3,500 fee</span>
+                <button type="button" class="shrink-0 whitespace-nowrap px-gutter-sm py-gutter-xs rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">View offer</span>
+                </button>
+              </footer>
+            </div>
+          </article>
+
+          <!-- Deal 4: Liverpool Multi-Unit Block -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-status="active" data-strategy="BTL" data-search="L8 1XY Liverpool Georgian Quarter BTL DM-415" class="deal-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col h-full">
+            <div class="relative aspect-[16/10] bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAtjb4xhWkzHuEKJ-KL_2F_o3CylBCSNsM6x77_rOPAUNFt0J5dQl_K4C4s_UISyfOW66-UAxNqL-MNJj9LpuOOukKsmQzjmxHlVw0bRdj_LKUti4gBuQXEreX6Nl27NnuKSAFa0zQDOg82OFNhZULpK05bIwIThVWiRYcf9YQTm-2UFYVHXathScEgQuvppdXCs4qgJ6Yd-AJGX0EVuu1NQyQVPOMZpXfOyWBUT3hsXWhffaEC2cF2DwruM5S3" alt="Georgian brick 4-flat freehold block in Liverpool" class="w-full h-full object-cover">
+              <div class="absolute top-gutter-sm left-gutter-sm flex items-center gap-gutter-xs">
+                <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">BTL</span>
+                </span>
+                <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Active</span>
+                </span>
+              </div>
+            </div>
+            <div class="p-gutter-md flex-1 flex flex-col gap-gutter-md">
+              <header class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">L8 1XY · Liverpool</span>
+                  <span class="font-mono text-mono-sm text-light-outline tabular-nums" data-design-text-token="mono-sm">#DM-415</span>
+                </div>
+                <h3 class="font-headline text-title-lg text-light-on-surface truncate" data-design-text-token="title-lg">4-Flat Block, Georgian Qtr</h3>
+              </header>
+              <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">Asking</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">£440,000</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">Net yield</span>
+                  <span class="font-mono text-mono-md text-light-secondary tabular-nums" data-design-text-token="mono-md">9.6%</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">BMV</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">19%</span>
+                </div>
+              </div>
+              <footer class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm mt-auto">
+                <span class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">31 views · 6 enquiries</span>
+                <button type="button" class="shrink-0 whitespace-nowrap px-gutter-sm py-gutter-xs rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Manage</span>
+                </button>
+              </footer>
+            </div>
+          </article>
+
+          <!-- Deal 5: Bristol Mixed-Use (Pending Review) -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-status="pending" data-strategy="Commercial" data-search="BS3 4EL Bristol Bedminster Commercial Mixed DM-419" class="deal-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col h-full">
+            <div class="relative aspect-[16/10] bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCw1-0aY93oHeX7iN1L9eHzmVWSHlNtIrMCFF4Mx7qiufS2oga9-_nxoon7neho-GhatpOVNUz_kgbVThmqhaMfh_zpGpH_uJtQ2i8MAnut_o7qTxQBMuBXdtIrJ0Zdjpj9SHJ-zv9kMJ342fOi33aJ-giUUtVwnQ857C_KqMW9c614JS0nONUKogN6erL0SRxKhCHvm1saUPa9kEAMRtTyTQUDBXLGmXAN7rvSlJeLkyHcMEJJIej6qAohRU5Vb3sS" alt="Mixed-use Victorian corner building in Bedminster, Bristol" class="w-full h-full object-cover">
+              <div class="absolute top-gutter-sm left-gutter-sm flex items-center gap-gutter-xs">
+                <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Commercial</span>
+                </span>
+                <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Pending review</span>
+                </span>
+              </div>
+            </div>
+            <div class="p-gutter-md flex-1 flex flex-col gap-gutter-md">
+              <header class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">BS3 4EL · Bristol</span>
+                  <span class="font-mono text-mono-sm text-light-outline tabular-nums" data-design-text-token="mono-sm">#DM-419</span>
+                </div>
+                <h3 class="font-headline text-title-lg text-light-on-surface truncate" data-design-text-token="title-lg">Mixed-Use Corner, Bedminster</h3>
+              </header>
+              <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">Asking</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">£385,000</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">Net yield</span>
+                  <span class="font-mono text-mono-md text-light-secondary tabular-nums" data-design-text-token="mono-md">8.9%</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">BMV</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">15%</span>
+                </div>
+              </div>
+              <footer class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm mt-auto">
+                <span class="font-body text-body-md text-warning tabular-nums" data-design-text-token="body-md">Upload EPC to publish</span>
+                <button type="button" class="shrink-0 whitespace-nowrap px-gutter-sm py-gutter-xs rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Upload EPC</span>
+                </button>
+              </footer>
+            </div>
+          </article>
+
+          <!-- Deal 6: Sheffield BRRR -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-status="active" data-strategy="BRRR" data-search="S11 8NR Sheffield Ecclesall BRRR DM-417" class="deal-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col h-full">
+            <div class="relative aspect-[16/10] bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrD9-gKo0OHP0EyGdXq7w7jAtaeTBfU4J7qOAeNDHoGcKOQa7XBNUfLprCWyH_Z2hj08YuaNyDOyP9kkEqfafHvvdMo9SseE2t4bWek8_zY1ocx3s-EaOsPizbQvB4eH0egQAL0Ze_4yyrE9_DI5FTo2b5_VnYWXf2AAVeoLsR0qVCCobQ0qT90pAfWsSfOIk_xdUlQ3S_5aFioOHXCoqVmcW7EfAqvjxaotH23KadpZRG7onN9s3-dB17tvE8kJWJA" alt="Renovated mid-terrace brick house in Ecclesall, Sheffield" class="w-full h-full object-cover">
+              <div class="absolute top-gutter-sm left-gutter-sm flex items-center gap-gutter-xs">
+                <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">BRRR</span>
+                </span>
+                <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Active</span>
+                </span>
+              </div>
+            </div>
+            <div class="p-gutter-md flex-1 flex flex-col gap-gutter-md">
+              <header class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">S11 8NR · Sheffield</span>
+                  <span class="font-mono text-mono-sm text-light-outline tabular-nums" data-design-text-token="mono-sm">#DM-417</span>
+                </div>
+                <h3 class="font-headline text-title-lg text-light-on-surface truncate" data-design-text-token="title-lg">3-Bed Refurb, Ecclesall</h3>
+              </header>
+              <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">Asking</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">£178,000</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">Net yield</span>
+                  <span class="font-mono text-mono-md text-light-secondary tabular-nums" data-design-text-token="mono-md">8.1%</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-outline" data-design-text-token="label-md">BMV</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">17%</span>
+                </div>
+              </div>
+              <footer class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm mt-auto">
+                <span class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">11 views · 4 enquiries</span>
+                <button type="button" class="shrink-0 whitespace-nowrap px-gutter-sm py-gutter-xs rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Manage</span>
+                </button>
+              </footer>
+            </div>
+          </article>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll('.filter-tab');
+      const strategySelect = document.getElementById('strategy-filter');
+      const searchInput = document.getElementById('deal-search');
+      const cards = document.querySelectorAll('.deal-card');
+
+      let activeStatus = 'all';
+
+      function applyFilters() {
+        const strategy = strategySelect ? strategySelect.value : 'all';
+        const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+
+        cards.forEach((card) => {
+          const matchesStatus = activeStatus === 'all' || card.dataset.status === activeStatus;
+          const matchesStrategy = strategy === 'all' || card.dataset.strategy === strategy;
+          const matchesQuery = !query || (card.dataset.search || '').toLowerCase().includes(query);
+          card.classList.toggle('hidden', !(matchesStatus && matchesStrategy && matchesQuery));
+        });
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          activeStatus = tab.dataset.filterStatus || 'all';
+          tabs.forEach((t) => {
+            const isSelected = t === tab;
+            t.setAttribute('aria-selected', String(isSelected));
+            t.classList.toggle('bg-light-primary-container', isSelected);
+            t.classList.toggle('text-light-on-primary-container', isSelected);
+            t.classList.toggle('text-light-on-surface-variant', !isSelected);
+          });
+          applyFilters();
+        });
+      });
+
+      if (strategySelect) strategySelect.addEventListener('change', applyFilters);
+      if (searchInput) searchInput.addEventListener('input', applyFilters);
+    })();
+  </script>
+
+
+</body></html>

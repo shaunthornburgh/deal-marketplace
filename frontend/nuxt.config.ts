@@ -6,8 +6,8 @@ export default defineNuxtConfig({
   ssr: false,
   modules: ['@nuxt/ui'],
   css: ['~/assets/css/main.css'],
-  // System fonts only; light theme only (no colour-mode switching).
-  ui: { fonts: false, colorMode: false },
+  // Light by default; users can switch to dark with the colour-mode button.
+  colorMode: { preference: 'light', fallback: 'light' },
   runtimeConfig: {
     public: {
       apiBase: 'http://localhost:8000',

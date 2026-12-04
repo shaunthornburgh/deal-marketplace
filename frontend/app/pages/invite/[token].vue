@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Role, User } from '~/composables/useAuth'
 
+definePageMeta({ layout: 'public' })
+
 interface InvitePreview {
   email: string
   role: Role

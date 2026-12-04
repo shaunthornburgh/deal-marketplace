@@ -48,8 +48,7 @@ async function save(partner: PartnerRow) {
 
 <template>
   <main class="mx-auto max-w-6xl px-4 py-8">
-    <UButton to="/" variant="link" color="neutral" class="px-0" label="Home" />
-    <h1 class="mt-2 text-2xl font-semibold text-highlighted">Partners</h1>
+    <h1 class="text-2xl font-semibold text-highlighted">Partners</h1>
     <p class="mt-1 text-sm" aria-live="polite">{{ status }}</p>
 
     <p v-if="state === 'loading'" class="mt-6 text-sm text-muted">Loading...</p>

@@ -88,7 +88,7 @@ async function confirmDelete() {
           class="h-56 w-full rounded-lg object-cover"
         >
       </div>
-      <div v-else class="mt-6 flex h-40 items-center justify-center rounded-lg bg-elevated text-sm text-muted">No photos</div>
+      <div v-else class="mt-6 flex h-40 items-center justify-center rounded-lg bg-elevated text-sm text-toned">No photos</div>
 
       <ReservationPanel :deal="deal" @changed="load" />
 

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { User } from '~/composables/useAuth'
 
+definePageMeta({ layout: 'public' })
+
 const api = useApi()
 const { setUser } = useAuth()
 const route = useRoute()
