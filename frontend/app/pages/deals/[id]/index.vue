@@ -40,7 +40,7 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <main class="mx-auto max-w-4xl px-4 py-8">
+  <main class="mx-auto max-w-6xl px-4 py-8">
     <UButton to="/deals" variant="link" color="neutral" class="px-0" label="All deals" />
 
     <p v-if="state === 'loading'" class="mt-6 text-sm text-muted">Loading deal...</p>

@@ -84,7 +84,7 @@ function formatDate(value: string) {
 </script>
 
 <template>
-  <main class="mx-auto max-w-2xl px-4 py-8">
+  <main class="mx-auto max-w-6xl px-4 py-8">
     <h1 class="text-2xl font-semibold text-highlighted">Invites</h1>
 
     <UCard class="mt-6">

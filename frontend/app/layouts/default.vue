@@ -85,7 +85,10 @@ watch(() => route.fullPath, () => { sidebarOpen.value = false })
       </template>
 
       <template #body>
-        <slot />
+        <!-- The panel body is a flex column; a block wrapper lets each page's mx-auto max-w-* main fill up to its cap. -->
+        <div>
+          <slot />
+        </div>
       </template>
     </UDashboardPanel>
   </UDashboardGroup>

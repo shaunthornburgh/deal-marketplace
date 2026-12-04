@@ -21,7 +21,7 @@ async function save(payload: DealInput) {
 </script>
 
 <template>
-  <main class="mx-auto max-w-3xl px-4 py-8">
+  <main class="mx-auto max-w-6xl px-4 py-8">
     <UButton to="/deals" variant="link" color="neutral" class="px-0" label="All deals" />
     <h1 class="mt-2 text-2xl font-semibold text-highlighted">New deal</h1>
     <p class="mt-1 text-sm text-muted">You can add photos after saving.</p>
