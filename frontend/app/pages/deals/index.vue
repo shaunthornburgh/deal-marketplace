@@ -123,33 +123,56 @@ function clearFilters() {
         </template>
         <p v-else>No deals yet</p>
       </UCard>
-      <ul v-else class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <ul v-else class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 xl:grid-cols-3">
         <li v-for="deal in deals" :key="deal.id">
-          <NuxtLink :to="`/deals/${deal.id}`" class="block h-full rounded-lg focus-visible:outline-2 focus-visible:outline-primary">
-            <UCard class="h-full transition hover:ring-accented" :ui="{ body: 'p-0 sm:p-0' }">
-              <img
-                v-if="deal.photos[0]"
-                :src="photoSrc(deal.photos[0])"
-                :alt="`${deal.title} photo 1`"
-                loading="lazy"
-                class="h-44 w-full rounded-t-lg object-cover"
-              >
-              <div v-else class="flex h-44 items-center justify-center rounded-t-lg bg-elevated text-sm text-toned">No photo</div>
-              <div class="p-4">
-                <div class="flex items-start justify-between gap-2">
-                  <h2 class="font-semibold text-highlighted">{{ deal.title }}</h2>
-                  <UBadge class="shrink-0" :color="STATUS_BADGES[deal.status]" variant="subtle" :label="deal.status" />
+          <NuxtLink :to="`/deals/${deal.id}`" class="block h-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <UCard class="flex h-full flex-col overflow-hidden transition hover:ring-accented" :ui="{ body: 'flex flex-1 flex-col p-0 sm:p-0' }">
+              <div class="relative aspect-[16/10] bg-elevated">
+                <img
+                  v-if="deal.photos[0]"
+                  :src="photoSrc(deal.photos[0])"
+                  :alt="`${deal.title} photo 1`"
+                  loading="lazy"
+                  class="size-full object-cover"
+                >
+                <div v-else class="flex size-full items-center justify-center text-sm text-toned">No photo</div>
+                <!-- Solid and opaque badges so they stay readable over any photo. -->
+                <div class="absolute inset-x-3 top-3 flex flex-wrap items-center gap-1">
+                  <UBadge :color="STATUS_BADGES[deal.status]" variant="solid" :label="deal.status" />
+                  <ul class="flex flex-wrap gap-1" aria-label="Property types">
+                    <li v-for="tag in deal.property_type_tags" :key="tag">
+                      <UBadge color="neutral" variant="outline" class="bg-default" :label="tag" />
+                    </li>
+                  </ul>
                 </div>
-                <p class="mt-2 text-lg font-semibold text-highlighted">{{ formatPrice(deal.price_pence) }}</p>
-                <p class="text-sm text-muted">Yield {{ deal.yield_pct }}% · {{ deal.outcode }}</p>
-                <p v-if="deal.reservation" class="text-sm text-warning">
-                  {{ deal.reservation.is_mine ? 'Your reservation' : 'Back in' }} · {{ formatTimeLeft(Math.max(0, timeUntil(deal.reservation.expires_at))) }}{{ deal.reservation.is_mine ? ' left' : '' }}
-                </p>
-                <ul class="mt-3 flex flex-wrap gap-1" aria-label="Property types">
-                  <li v-for="tag in deal.property_type_tags" :key="tag">
-                    <UBadge color="neutral" variant="soft" size="sm" :label="tag" />
-                  </li>
-                </ul>
+              </div>
+
+              <div class="flex flex-1 flex-col gap-4 p-4">
+                <header>
+                  <p class="text-xs text-muted tabular-nums">{{ deal.outcode }}</p>
+                  <h2 class="mt-1 line-clamp-2 font-semibold text-highlighted">{{ deal.title }}</h2>
+                </header>
+
+                <dl class="grid grid-cols-2 gap-3 border-t border-default pt-3">
+                  <div>
+                    <dt class="text-xs text-muted">Asking</dt>
+                    <dd class="font-semibold text-highlighted tabular-nums">{{ formatPrice(deal.price_pence) }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-muted">Yield</dt>
+                    <dd class="font-semibold text-primary tabular-nums">{{ deal.yield_pct }}%</dd>
+                  </div>
+                </dl>
+
+                <footer class="mt-auto flex items-center justify-between gap-3 border-t border-default pt-3 text-sm">
+                  <p v-if="deal.reservation" class="text-warning tabular-nums">
+                    {{ deal.reservation.is_mine ? 'Your reservation' : 'Back in' }} · {{ formatTimeLeft(Math.max(0, timeUntil(deal.reservation.expires_at))) }}{{ deal.reservation.is_mine ? ' left' : '' }}
+                  </p>
+                  <span class="ms-auto inline-flex shrink-0 items-center gap-1 font-medium text-toned">
+                    View deal
+                    <UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />
+                  </span>
+                </footer>
               </div>
             </UCard>
           </NuxtLink>

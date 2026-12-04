@@ -26,7 +26,7 @@ Start with your first real slice of functionality.
 - [x] 6. **Adopt Nuxt UI** — Switch frontend to `@nuxt/ui` v4: add the module + CSS entry, wrap the app in `UApp`, and convert existing pages and components from raw Tailwind markup to Nuxt UI components
 - [ ] 7. **App shell & page layouts** — Implement left sidebar + sticky top bar shell, deal listing cards with KPIs, and investor appraisal layout from the Stitch mockups in `prototypes/`. Use primary teal and neutral slate, and match the fonts, dark mode and Nuxt UI look-and-feel of https://github.com/shaunthornburgh/jv-hub (see `frontend/app/app.vue` and `frontend/app/app.config.ts`)
   - [x] 7a. **Theme & app shell** — primary teal and neutral slate colours with the jv-hub font, light default with a colour-mode toggle, left sidebar + sticky top bar with role-based navigation (mockup: `blueprint/reference/listings.html`)
-  - [ ] 7b. **Deal listing cards** — Catalogue cards with KPIs from real deal data, laid out like `blueprint/reference/listings.html`
+  - [x] 7b. **Deal listing cards** — Catalogue cards with KPIs from real deal data, laid out like `blueprint/reference/listings.html`
   - [ ] 7c. **Investor appraisal layout** — Deal detail laid out like `blueprint/reference/appraisal.html`, using real deal data only
 - [ ] 8. **Stripe deposit** — Pay deposit to reserve, webhook handling, release on expiry
 - [ ] 9. **Partner invite tools** — Personal invite link, QR code (view + download), one-tap share sheet, basic invite activity
