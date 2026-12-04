@@ -17,11 +17,16 @@ const ERRORS: Record<string, string> = {
   email_failed: "We couldn't send the invite email. Please try again.",
 }
 
-const BADGES: Record<Invite['status'], string> = {
-  pending: 'bg-amber-100 text-amber-800',
-  accepted: 'bg-green-100 text-green-800',
-  expired: 'bg-gray-200 text-gray-700',
-}
+const BADGES = {
+  pending: 'warning',
+  accepted: 'success',
+  expired: 'neutral',
+} as const satisfies Record<Invite['status'], string>
+
+const ROLE_ITEMS = [
+  { label: 'Investor', value: 'investor' },
+  { label: 'Partner', value: 'partner' },
+]
 
 const api = useApi()
 const { user } = useAuth()
@@ -79,63 +84,48 @@ function formatDate(value: string) {
 </script>
 
 <template>
-  <main class="mx-auto max-w-2xl p-8">
-    <NuxtLink to="/" class="text-sm text-gray-600 underline">Home</NuxtLink>
-    <h1 class="mt-2 text-2xl font-semibold">Invites</h1>
+  <main class="mx-auto max-w-2xl px-4 py-8">
+    <UButton to="/" variant="link" color="neutral" class="px-0" label="Home" />
+    <h1 class="mt-2 text-2xl font-semibold text-highlighted">Invites</h1>
 
-    <form class="mt-6 space-y-4 rounded-lg bg-white p-6 shadow-sm" novalidate @submit.prevent="send">
-      <div>
-        <label for="invite-email" class="block text-sm font-medium">Email</label>
-        <input
-          id="invite-email"
-          v-model="email"
-          type="email"
-          required
-          class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2"
-          :aria-invalid="formError ? 'true' : undefined"
-          :aria-describedby="formError ? 'invite-error' : undefined"
-        >
-      </div>
-      <div v-if="isOperator">
-        <label for="invite-role" class="block text-sm font-medium">Role</label>
-        <select id="invite-role" v-model="role" class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2">
-          <option value="investor">Investor</option>
-          <option value="partner">Partner</option>
-        </select>
-      </div>
-      <p v-else class="text-sm text-gray-600">You can invite investors.</p>
-      <p v-if="formError" id="invite-error" role="alert" class="text-sm text-red-600">{{ formError }}</p>
-      <p v-if="sentTo" aria-live="polite" class="text-sm text-green-700">Invite sent to {{ sentTo }}.</p>
-      <button
-        type="submit"
-        class="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
-        :disabled="sending"
-      >
-        {{ sending ? 'Sending...' : 'Send invite' }}
-      </button>
-    </form>
+    <UCard class="mt-6">
+      <form class="space-y-4" novalidate @submit.prevent="send">
+        <UFormField label="Email" name="email" :error="formError || undefined">
+          <UInput v-model="email" type="email" required class="w-full" />
+          <template #error="{ error: message }">
+            <span v-if="message" role="alert">{{ message }}</span>
+          </template>
+        </UFormField>
+        <UFormField v-if="isOperator" label="Role" name="role">
+          <USelect v-model="role" :items="ROLE_ITEMS" class="w-full" />
+        </UFormField>
+        <p v-else class="text-sm text-muted">You can invite investors.</p>
+        <p aria-live="polite" class="text-sm text-success">{{ sentTo ? `Invite sent to ${sentTo}.` : '' }}</p>
+        <UButton type="submit" :loading="sending" :label="sending ? 'Sending...' : 'Send invite'" />
+      </form>
+    </UCard>
 
     <AccessRequests v-if="isPartner" @invited="addInvite" />
 
     <section class="mt-8" aria-labelledby="sent-heading">
-      <h2 id="sent-heading" class="text-lg font-semibold">Sent invites</h2>
-      <p v-if="listState === 'loading'" class="mt-2 text-sm text-gray-600">Loading...</p>
-      <p v-else-if="listState === 'error'" role="alert" class="mt-2 text-sm text-red-600">{{ UNEXPECTED_ERROR }}</p>
-      <p v-else-if="invites.length === 0" class="mt-2 text-sm text-gray-600">No invites yet</p>
-      <ul v-else class="mt-2 divide-y divide-gray-200 rounded-lg bg-white shadow-sm">
-        <li v-for="invite in invites" :key="invite.id" class="flex items-center justify-between gap-4 px-4 py-3">
-          <div>
-            <p class="font-medium">{{ invite.email }}</p>
-            <p class="text-sm text-gray-600">
-              {{ invite.role }} · sent {{ formatDate(invite.created_at) }}
-              <template v-if="isOperator"> by {{ invite.invited_by.name }}</template>
-            </p>
-          </div>
-          <span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="BADGES[invite.status]">
-            {{ invite.status }}
-          </span>
-        </li>
-      </ul>
+      <h2 id="sent-heading" class="text-lg font-semibold text-highlighted">Sent invites</h2>
+      <p v-if="listState === 'loading'" class="mt-2 text-sm text-muted">Loading...</p>
+      <p v-else-if="listState === 'error'" role="alert" class="mt-2 text-sm text-error">{{ UNEXPECTED_ERROR }}</p>
+      <p v-else-if="invites.length === 0" class="mt-2 text-sm text-muted">No invites yet</p>
+      <UCard v-else class="mt-2" :ui="{ body: 'p-0 sm:p-0' }">
+        <ul class="divide-y divide-default">
+          <li v-for="invite in invites" :key="invite.id" class="flex items-center justify-between gap-4 px-4 py-3">
+            <div>
+              <p class="font-medium text-highlighted">{{ invite.email }}</p>
+              <p class="text-sm text-muted">
+                {{ invite.role }} · sent {{ formatDate(invite.created_at) }}
+                <template v-if="isOperator"> by {{ invite.invited_by.name }}</template>
+              </p>
+            </div>
+            <UBadge :color="BADGES[invite.status]" variant="subtle" :label="invite.status" />
+          </li>
+        </ul>
+      </UCard>
     </section>
   </main>
 </template>

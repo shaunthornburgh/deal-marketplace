@@ -55,11 +55,11 @@ export interface DealInput {
 
 export type DealQuery = Record<string, string | number>
 
-export const STATUS_BADGES: Record<DealStatus, string> = {
-  available: 'bg-green-100 text-green-800',
-  reserved: 'bg-amber-100 text-amber-800',
-  sold: 'bg-gray-200 text-gray-700',
-}
+export const STATUS_BADGES = {
+  available: 'success',
+  reserved: 'warning',
+  sold: 'neutral',
+} as const satisfies Record<DealStatus, string>
 
 /** "2d 4h 13m"; days dropped at 0; under a minute reads "less than a minute". */
 export function formatTimeLeft(ms: number): string {

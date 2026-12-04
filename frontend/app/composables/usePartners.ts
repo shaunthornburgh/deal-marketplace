@@ -58,11 +58,11 @@ export function describeLocation(criteria: PartnerCriteria): string {
   return parts.length ? parts.join(' or ') : 'Not set (all locations)'
 }
 
-export const REQUEST_BADGES: Record<AccessRequestStatus, string> = {
-  pending: 'bg-amber-100 text-amber-800',
-  approved: 'bg-green-100 text-green-800',
-  dismissed: 'bg-gray-200 text-gray-700',
-}
+export const REQUEST_BADGES = {
+  pending: 'warning',
+  approved: 'success',
+  dismissed: 'neutral',
+} as const satisfies Record<AccessRequestStatus, string>
 
 /** Field name -> message for a FastAPI 422 body, using the last `loc` segment as the field. */
 export function validationFields(error: unknown, messages: Record<string, string>): Record<string, string> {

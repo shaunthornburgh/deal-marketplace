@@ -76,9 +76,8 @@
 ## Styling
 
 - Light theme, clean and investor-focused, mobile-friendly (see project plan).
-- > TODO: no CSS framework is installed. `pages/index.vue` uses Tailwind class
-  > names but Tailwind is not configured. Decide on styling (Tailwind via
-  > `@nuxtjs/tailwindcss` or plain scoped CSS) in the first UI feature.
+- Use `@nuxt/ui` v4: module in `nuxt.config.ts`, CSS entry importing Tailwind + Nuxt UI, wrap the app in `<UApp>`, and prefer Nuxt UI components (`UButton`, `UCard`, `UInput`, `USelect`, `UBadge`, etc.) over raw Tailwind markup. System fonts only (`ui.fonts: false`).
+- Remove `@nuxtjs/tailwindcss` (Tailwind v3) when adopting Nuxt UI; Nuxt UI v4 brings its own Tailwind v4.
 - No inline `style` attributes; prefer utility classes or `<style scoped>`.
 
 ## Testing

@@ -21,10 +21,10 @@ async function save(payload: DealInput) {
 </script>
 
 <template>
-  <main class="mx-auto max-w-3xl p-8">
-    <NuxtLink to="/deals" class="text-sm text-gray-600 underline">All deals</NuxtLink>
-    <h1 class="mt-2 text-2xl font-semibold">New deal</h1>
-    <p class="mt-1 text-sm text-gray-600">You can add photos after saving.</p>
+  <main class="mx-auto max-w-3xl px-4 py-8">
+    <UButton to="/deals" variant="link" color="neutral" class="px-0" label="All deals" />
+    <h1 class="mt-2 text-2xl font-semibold text-highlighted">New deal</h1>
+    <p class="mt-1 text-sm text-muted">You can add photos after saving.</p>
     <DealForm class="mt-6" :submitting="submitting" :errors="errors" submit-label="Create deal" @submit="save" />
   </main>
 </template>

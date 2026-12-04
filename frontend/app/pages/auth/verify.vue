@@ -22,12 +22,14 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="mx-auto mt-24 max-w-sm rounded-lg bg-white p-8 text-center shadow-sm">
-    <p v-if="state === 'verifying'" aria-live="polite">Signing you in...</p>
-    <div v-else role="alert">
-      <p v-if="state === 'invalid'">This link is invalid or has expired.</p>
-      <p v-else>{{ UNEXPECTED_ERROR }}</p>
-      <NuxtLink to="/login" class="mt-4 inline-block text-sm font-medium underline">Back to sign in</NuxtLink>
-    </div>
+  <main class="mx-auto max-w-sm px-4 pt-24">
+    <UCard class="text-center">
+      <p aria-live="polite">{{ state === 'verifying' ? 'Signing you in...' : '' }}</p>
+      <div v-if="state !== 'verifying'" role="alert">
+        <p v-if="state === 'invalid'">This link is invalid or has expired.</p>
+        <p v-else>{{ UNEXPECTED_ERROR }}</p>
+        <UButton to="/login" variant="link" class="mt-2" label="Back to sign in" />
+      </div>
+    </UCard>
   </main>
 </template>

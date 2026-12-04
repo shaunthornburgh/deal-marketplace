@@ -31,21 +31,21 @@
 **Suggested fix:** Move the user lookup, token insert, and commit into the background task (it then needs its own `SessionLocal()` session), so both branches return after the same work. Alternatively, record an explicit decision to accept the timing gap. No current requirement is lost.
 **Resolution:**
 
-### F-06 [P3] open - Success messages use aria-live regions that are inserted with v-if
+### F-06 [P3] fixed - Success messages use aria-live regions that are inserted with v-if
 
 **File:** frontend/app/pages/login.vue:53
 **Found:** 2026-11-27 by /audit independent (scope: current; lens: quality)
 **Why it matters:** The login confirmation (`login.vue:53`) and the "Invite sent" message (`frontend/app/pages/invites.vue:103`) put `aria-live="polite"` on an element that `v-if` creates together with its text. Many screen readers announce only changes inside a live region that already existed, so these confirmations may be silent. That weakens the spec's form a11y note. Errors use `role="alert"`, which is announced more reliably, so this affects only the success messages.
 **Suggested fix:** Keep the live-region element always rendered (for example, a `<p aria-live="polite">` that is empty until the message is set) and change only its text. No current requirement is lost.
-**Resolution:**
+**Resolution:** Fixed in feature 6 (Adopt Nuxt UI). `login.vue` and `invites.vue` now keep an always-rendered `<p aria-live="polite">` whose text alone changes; verified in Chrome (login sent message, "Invite sent to ...").
 
-### F-09 [P3] open - New deal pages repeat the aria-live-inserted-with-v-if pattern
+### F-09 [P3] fixed - New deal pages repeat the aria-live-inserted-with-v-if pattern
 
 **File:** frontend/app/pages/deals/[id]/edit.vue:140
 **Found:** 2026-11-28 by /audit independent (scope: current; lens: quality)
 **Why it matters:** The "Saved." confirmation (`edit.vue:140`), "Uploading..." (`edit.vue:131`), and the "Loading deal..." messages (`edit.vue:93`, `pages/deals/[id]/index.vue:44`) put `aria-live="polite"` on an element that `v-if` creates together with its text, so screen readers may not announce them. This is the same pattern as F-06, but in new files from this feature. The catalogue page does it correctly, with an always-rendered live `<section>` (`pages/deals/index.vue:114`).
 **Suggested fix:** Keep one always-rendered live-region element per status message and change only its text, as `deals/index.vue` does. No current requirement is lost.
-**Resolution:**
+**Resolution:** Fixed in feature 6 (Adopt Nuxt UI). `deals/[id]/edit.vue` keeps always-rendered live regions for uploading and saved; loading messages no longer carry `aria-live`. The rule was applied app-wide: no `aria-live` element in `frontend/app` is rendered with `v-if`/`v-else`/`v-show`. Verified in Chrome (edit Saved, upload).
 
 ### F-12 [P3] open - Access-request response time reveals whether an email has an account
 

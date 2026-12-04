@@ -41,7 +41,7 @@ UK commercial and mixed-use property deals are hard for investors to access cons
 
 ## 5. Tech - What stack are we using?
 
-- Frontend: Nuxt (separate folder)
+- Frontend: Nuxt 4 + `@nuxt/ui` v4 (separate folder)
 - Backend: FastAPI + SQLAlchemy (separate folder)
 - Database: PostgreSQL
 - Payments: Stripe (deposits now, full purchase later)

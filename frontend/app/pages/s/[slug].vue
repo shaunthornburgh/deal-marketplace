@@ -47,48 +47,44 @@ async function submit() {
   }
 }
 
-const inputClass = 'mt-1 w-full rounded-md border border-gray-300 px-3 py-2'
 </script>
 
 <template>
-  <main class="mx-auto max-w-xl p-8">
-    <p v-if="state === 'loading'" class="mt-16 text-center text-sm text-gray-600">Loading...</p>
+  <main class="mx-auto max-w-xl px-4 py-8">
+    <p v-if="state === 'loading'" class="mt-16 text-center text-sm text-muted">Loading...</p>
     <p v-else-if="state === 'not-found'" class="mt-16 text-center" role="alert">This page doesn't exist.</p>
-    <p v-else-if="state === 'error'" class="mt-16 text-center text-red-600" role="alert">{{ UNEXPECTED_ERROR }}</p>
+    <p v-else-if="state === 'error'" class="mt-16 text-center text-error" role="alert">{{ UNEXPECTED_ERROR }}</p>
 
     <template v-else-if="profile">
-      <p class="text-sm uppercase tracking-wide text-gray-500">Deal Marketplace</p>
-      <h1 class="mt-2 text-3xl font-semibold">{{ profile.display_name }}</h1>
-      <p v-if="profile.bio" class="mt-4 whitespace-pre-line text-gray-700">{{ profile.bio }}</p>
-      <p class="mt-4 text-gray-700">
+      <p class="text-sm uppercase tracking-wide text-muted">Deal Marketplace</p>
+      <h1 class="mt-2 text-3xl font-semibold text-highlighted">{{ profile.display_name }}</h1>
+      <p v-if="profile.bio" class="mt-4 whitespace-pre-line text-default">{{ profile.bio }}</p>
+      <p class="mt-4 text-default">
         Private, invite-only access to analysed UK commercial and mixed-use property deals.
       </p>
 
-      <section v-if="!user" class="mt-8 rounded-lg bg-white p-6 shadow-sm" aria-labelledby="request-heading">
-        <h2 id="request-heading" class="text-lg font-semibold">Request an invite</h2>
-        <form class="mt-4 space-y-4" novalidate @submit.prevent="submit">
-          <p v-if="errors.form" role="alert" class="text-sm text-red-600">{{ errors.form }}</p>
-          <div>
-            <label for="req-name" class="block text-sm font-medium">Name</label>
-            <input id="req-name" v-model="form.name" type="text" autocomplete="name" maxlength="100" required :class="inputClass" :aria-invalid="errors.name ? 'true' : undefined" :aria-describedby="errors.name ? 'req-name-error' : undefined">
-            <p v-if="errors.name" id="req-name-error" role="alert" class="mt-1 text-sm text-red-600">{{ errors.name }}</p>
-          </div>
-          <div>
-            <label for="req-email" class="block text-sm font-medium">Email</label>
-            <input id="req-email" v-model="form.email" type="email" autocomplete="email" required :class="inputClass" :aria-invalid="errors.email ? 'true' : undefined" :aria-describedby="errors.email ? 'req-email-error' : undefined">
-            <p v-if="errors.email" id="req-email-error" role="alert" class="mt-1 text-sm text-red-600">{{ errors.email }}</p>
-          </div>
-          <div>
-            <label for="req-phone" class="block text-sm font-medium">Phone</label>
-            <input id="req-phone" v-model="form.phone" type="tel" autocomplete="tel" maxlength="20" required :class="inputClass" :aria-invalid="errors.phone ? 'true' : undefined" :aria-describedby="errors.phone ? 'req-phone-error' : undefined">
-            <p v-if="errors.phone" id="req-phone-error" role="alert" class="mt-1 text-sm text-red-600">{{ errors.phone }}</p>
-          </div>
-          <button type="submit" class="w-full rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50" :disabled="sending">
-            {{ sending ? 'Sending...' : 'Request an invite' }}
-          </button>
-        </form>
-        <p class="mt-4 text-sm text-green-700" aria-live="polite">{{ status }}</p>
-      </section>
+      <UCard v-if="!user" class="mt-8">
+        <section aria-labelledby="request-heading">
+          <h2 id="request-heading" class="text-lg font-semibold text-highlighted">Request an invite</h2>
+          <form class="mt-4 space-y-4" novalidate @submit.prevent="submit">
+            <p v-if="errors.form" role="alert" class="text-sm text-error">{{ errors.form }}</p>
+            <UFormField label="Name" name="name" :error="errors.name || undefined">
+              <UInput v-model="form.name" type="text" autocomplete="name" :maxlength="100" required class="w-full" />
+              <template #error="{ error: message }"><span v-if="message" role="alert">{{ message }}</span></template>
+            </UFormField>
+            <UFormField label="Email" name="email" :error="errors.email || undefined">
+              <UInput v-model="form.email" type="email" autocomplete="email" required class="w-full" />
+              <template #error="{ error: message }"><span v-if="message" role="alert">{{ message }}</span></template>
+            </UFormField>
+            <UFormField label="Phone" name="phone" :error="errors.phone || undefined">
+              <UInput v-model="form.phone" type="tel" autocomplete="tel" :maxlength="20" required class="w-full" />
+              <template #error="{ error: message }"><span v-if="message" role="alert">{{ message }}</span></template>
+            </UFormField>
+            <UButton type="submit" block :loading="sending" :label="sending ? 'Sending...' : 'Request an invite'" />
+          </form>
+          <p class="mt-4 text-sm text-success" aria-live="polite">{{ status }}</p>
+        </section>
+      </UCard>
     </template>
   </main>
 </template>

@@ -57,25 +57,27 @@ function formatDate(value: string) {
 
 <template>
   <section class="mt-8" aria-labelledby="requests-heading">
-    <h2 id="requests-heading" class="text-lg font-semibold">Access requests</h2>
+    <h2 id="requests-heading" class="text-lg font-semibold text-highlighted">Access requests</h2>
     <p class="mt-1 text-sm" aria-live="polite">{{ status }}</p>
-    <p v-if="state === 'loading'" class="mt-2 text-sm text-gray-600">Loading...</p>
-    <p v-else-if="state === 'error'" role="alert" class="mt-2 text-sm text-red-600">{{ UNEXPECTED_ERROR }}</p>
-    <p v-else-if="requests.length === 0" class="mt-2 text-sm text-gray-600">No access requests yet</p>
-    <ul v-else class="mt-2 divide-y divide-gray-200 rounded-lg bg-white shadow-sm">
-      <li v-for="request in [...pending, ...handled]" :key="request.id" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <div>
-          <p class="font-medium">{{ request.name }}</p>
-          <p class="text-sm text-gray-600">{{ request.email }} · {{ request.phone }} · {{ formatDate(request.created_at) }}</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <template v-if="request.status === 'pending'">
-            <button type="button" class="rounded-md bg-gray-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50" :disabled="busyId === request.id" :aria-label="`Approve ${request.name}`" @click="act(request, 'approve')">Approve</button>
-            <button type="button" class="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-gray-100 disabled:opacity-50" :disabled="busyId === request.id" :aria-label="`Dismiss ${request.name}`" @click="act(request, 'dismiss')">Dismiss</button>
-          </template>
-          <span v-else class="rounded-full px-2 py-0.5 text-xs font-medium" :class="REQUEST_BADGES[request.status]">{{ request.status }}</span>
-        </div>
-      </li>
-    </ul>
+    <p v-if="state === 'loading'" class="mt-2 text-sm text-muted">Loading...</p>
+    <p v-else-if="state === 'error'" role="alert" class="mt-2 text-sm text-error">{{ UNEXPECTED_ERROR }}</p>
+    <p v-else-if="requests.length === 0" class="mt-2 text-sm text-muted">No access requests yet</p>
+    <UCard v-else class="mt-2" :ui="{ body: 'p-0 sm:p-0' }">
+      <ul class="divide-y divide-default">
+        <li v-for="request in [...pending, ...handled]" :key="request.id" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <p class="font-medium text-highlighted">{{ request.name }}</p>
+            <p class="text-sm text-muted">{{ request.email }} · {{ request.phone }} · {{ formatDate(request.created_at) }}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <template v-if="request.status === 'pending'">
+              <UButton size="sm" label="Approve" :disabled="busyId === request.id" :aria-label="`Approve ${request.name}`" @click="act(request, 'approve')" />
+              <UButton size="sm" color="neutral" variant="outline" label="Dismiss" :disabled="busyId === request.id" :aria-label="`Dismiss ${request.name}`" @click="act(request, 'dismiss')" />
+            </template>
+            <UBadge v-else :color="REQUEST_BADGES[request.status]" variant="subtle" :label="request.status" />
+          </div>
+        </li>
+      </ul>
+    </UCard>
   </section>
 </template>

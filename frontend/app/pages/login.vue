@@ -24,32 +24,20 @@ async function submit() {
 </script>
 
 <template>
-  <main class="mx-auto mt-24 max-w-sm rounded-lg bg-white p-8 shadow-sm">
-    <h1 class="text-xl font-semibold">Sign in</h1>
-    <p class="mt-1 text-sm text-gray-600">We'll email you a sign-in link.</p>
-    <form class="mt-6 space-y-4" novalidate @submit.prevent="submit">
-      <div>
-        <label for="email" class="block text-sm font-medium">Email</label>
-        <input
-          id="email"
-          v-model="email"
-          type="email"
-          autocomplete="email"
-          required
-          class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2"
-          :aria-invalid="error ? 'true' : undefined"
-          :aria-describedby="error ? 'email-error' : undefined"
-        >
-        <p v-if="error" id="email-error" role="alert" class="mt-1 text-sm text-red-600">{{ error }}</p>
-      </div>
-      <button
-        type="submit"
-        class="w-full rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
-        :disabled="sending"
-      >
-        {{ sending ? 'Sending...' : 'Email me a link' }}
-      </button>
-    </form>
-    <p v-if="message" aria-live="polite" class="mt-4 text-sm text-green-700">{{ message }}</p>
+  <main class="mx-auto max-w-sm px-4 pt-24">
+    <UCard>
+      <h1 class="text-xl font-semibold text-highlighted">Sign in</h1>
+      <p class="mt-1 text-sm text-muted">We'll email you a sign-in link.</p>
+      <form class="mt-6 space-y-4" novalidate @submit.prevent="submit">
+        <UFormField label="Email" name="email" :error="error || undefined">
+          <UInput v-model="email" type="email" autocomplete="email" required class="w-full" />
+          <template #error="{ error: message }">
+            <span v-if="message" role="alert">{{ message }}</span>
+          </template>
+        </UFormField>
+        <UButton type="submit" block :loading="sending" :label="sending ? 'Sending...' : 'Email me a link'" />
+      </form>
+      <p aria-live="polite" class="mt-4 text-sm text-success">{{ message }}</p>
+    </UCard>
   </main>
 </template>

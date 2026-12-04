@@ -76,70 +76,55 @@ function clear() {
 }
 
 const radiusError = computed(() => errors.value.centre_lat || errors.value.centre_lng || errors.value.radius_km)
-const inputClass = 'mt-1 w-full rounded-md border border-gray-300 px-2 py-1.5'
 </script>
 
 <template>
-  <form class="mt-3 space-y-4 rounded-md border border-gray-200 bg-gray-50 p-4" novalidate @submit.prevent="save(payload(), 'Criteria saved.')">
-    <p v-if="errors.form" role="alert" class="text-red-600">{{ errors.form }}</p>
-    <fieldset :aria-describedby="errors.property_type_tags ? `types-error-${id}` : undefined">
-      <legend class="font-medium">Property types (none = all)</legend>
-      <div class="mt-2 flex flex-wrap gap-3">
-        <label v-for="type in PROPERTY_TYPES" :key="type" class="flex items-center gap-1.5">
-          <input v-model="form.property_type_tags" type="checkbox" :value="type">
-          {{ type }}
-        </label>
-      </div>
-      <p v-if="errors.property_type_tags" :id="`types-error-${id}`" role="alert" class="mt-1 text-red-600">{{ errors.property_type_tags }}</p>
-    </fieldset>
-
-    <label class="flex items-center gap-2">
-      <input v-model="form.uk_wide" type="checkbox">
-      UK-wide (matches every location)
-    </label>
-
+  <form class="mt-3 space-y-4 rounded-md border border-default bg-elevated p-4" novalidate @submit.prevent="save(payload(), 'Criteria saved.')">
+    <p v-if="errors.form" role="alert" class="text-error">{{ errors.form }}</p>
     <div>
-      <label :for="`outcodes-${id}`" class="block font-medium">Outcodes or postcode areas</label>
-      <input
-        :id="`outcodes-${id}`"
-        v-model="form.outcodes"
-        type="text"
-        placeholder="e.g. M, SK1, LS10"
-        :class="inputClass"
-        :aria-invalid="errors.outcodes ? 'true' : undefined"
-        :aria-describedby="errors.outcodes ? `outcodes-error-${id}` : `outcodes-hint-${id}`"
-      >
-      <p :id="`outcodes-hint-${id}`" class="mt-1 text-gray-600">Separate with commas or spaces. "M" covers M1, M20 and so on; "M1" is exact.</p>
-      <p v-if="errors.outcodes" :id="`outcodes-error-${id}`" role="alert" class="mt-1 text-red-600">{{ errors.outcodes }}</p>
+      <UCheckboxGroup
+        v-model="form.property_type_tags"
+        :items="[...PROPERTY_TYPES]"
+        legend="Property types (none = all)"
+        orientation="horizontal"
+        :aria-describedby="errors.property_type_tags ? `types-error-${id}` : undefined"
+        :ui="{ fieldset: 'flex-wrap gap-x-3 gap-y-2' }"
+      />
+      <p v-if="errors.property_type_tags" :id="`types-error-${id}`" role="alert" class="mt-1 text-error">{{ errors.property_type_tags }}</p>
     </div>
 
+    <UCheckbox v-model="form.uk_wide" label="UK-wide (matches every location)" />
+
+    <UFormField
+      label="Outcodes or postcode areas"
+      :name="`outcodes-${id}`"
+      help='Separate with commas or spaces. "M" covers M1, M20 and so on; "M1" is exact.'
+      :error="errors.outcodes || undefined"
+    >
+      <UInput v-model="form.outcodes" type="text" placeholder="e.g. M, SK1, LS10" class="w-full" />
+      <template #error="{ error: message }"><span v-if="message" role="alert">{{ message }}</span></template>
+    </UFormField>
+
     <fieldset :aria-describedby="radiusError ? `radius-error-${id}` : undefined">
-      <legend class="font-medium">Radius (optional)</legend>
+      <legend class="text-sm font-medium text-default">Radius (optional)</legend>
       <div class="mt-1 grid gap-3 sm:grid-cols-3">
-        <div>
-          <label :for="`lat-${id}`" class="block">Centre latitude</label>
-          <input :id="`lat-${id}`" v-model="form.centre_lat" type="number" step="any" :class="inputClass" :aria-invalid="radiusError ? 'true' : undefined">
-        </div>
-        <div>
-          <label :for="`lng-${id}`" class="block">Centre longitude</label>
-          <input :id="`lng-${id}`" v-model="form.centre_lng" type="number" step="any" :class="inputClass" :aria-invalid="radiusError ? 'true' : undefined">
-        </div>
-        <div>
-          <label :for="`radius-${id}`" class="block">Radius (km)</label>
-          <input :id="`radius-${id}`" v-model="form.radius_km" type="number" min="1" max="1000" step="any" :class="inputClass" :aria-invalid="radiusError ? 'true' : undefined">
-        </div>
+        <UFormField label="Centre latitude" :name="`lat-${id}`">
+          <UInput v-model="form.centre_lat" type="number" step="any" class="w-full" :aria-invalid="radiusError ? 'true' : undefined" />
+        </UFormField>
+        <UFormField label="Centre longitude" :name="`lng-${id}`">
+          <UInput v-model="form.centre_lng" type="number" step="any" class="w-full" :aria-invalid="radiusError ? 'true' : undefined" />
+        </UFormField>
+        <UFormField label="Radius (km)" :name="`radius-${id}`">
+          <UInput v-model="form.radius_km" type="number" :min="1" :max="1000" step="any" class="w-full" :aria-invalid="radiusError ? 'true' : undefined" />
+        </UFormField>
       </div>
-      <p v-if="radiusError" :id="`radius-error-${id}`" role="alert" class="mt-1 text-red-600">{{ radiusError }}</p>
+      <p v-if="radiusError" :id="`radius-error-${id}`" role="alert" class="mt-1 text-sm text-error">{{ radiusError }}</p>
     </fieldset>
 
     <div class="flex flex-wrap gap-2">
-      <button type="submit" class="rounded-md bg-gray-900 px-3 py-1.5 font-medium text-white hover:bg-gray-700 disabled:opacity-50" :disabled="saving">
-        {{ saving ? 'Saving...' : 'Save criteria' }}
-      </button>
-      <button type="button" class="rounded-md border border-gray-300 bg-white px-3 py-1.5 font-medium hover:bg-gray-100 disabled:opacity-50" :disabled="saving" @click="clear">
-        Clear criteria
-      </button>
+      <UButton type="submit" :loading="saving" :label="saving ? 'Saving...' : 'Save criteria'" />
+      <UButton color="neutral" variant="outline" label="Clear criteria" :disabled="saving" @click="clear" />
     </div>
-    <p class="text-green-700" aria-live="polite">{{ status }}</p>
+    <p class="text-success" aria-live="polite">{{ status }}</p>
   </form>
 </template>

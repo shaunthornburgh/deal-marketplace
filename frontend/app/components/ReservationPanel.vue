@@ -35,12 +35,13 @@ const timeLeft = computed(() =>
 
 const confirming = ref<Action | null>(null)
 const heading = ref<HTMLElement | null>(null)
-const confirmButton = ref<HTMLButtonElement | null>(null)
+// UButton is a component, so its ref is an instance; focus its root element.
+const confirmButton = ref<{ $el: HTMLElement } | null>(null)
 
 // The trigger button disappears when the confirm opens, so move focus deliberately (F-16).
 watch(confirming, async (action, previous) => {
   await nextTick()
-  if (action) confirmButton.value?.focus()
+  if (action) confirmButton.value?.$el?.focus()
   else if (previous) heading.value?.focus()
 })
 const busy = ref(false)
@@ -94,49 +95,60 @@ async function run(action: Action) {
 </script>
 
 <template>
-  <section class="mt-6 rounded-lg bg-white p-6 shadow-sm" aria-labelledby="reservation-heading">
-    <h2 id="reservation-heading" ref="heading" tabindex="-1" class="font-semibold focus:outline-none">Reservation</h2>
+  <UCard class="mt-6">
+    <section aria-labelledby="reservation-heading">
+      <h2 id="reservation-heading" ref="heading" tabindex="-1" class="font-semibold text-highlighted focus:outline-none">Reservation</h2>
 
-    <template v-if="deal.status === 'sold'">
-      <p class="mt-2 text-gray-700">This deal has been sold.</p>
-    </template>
-
-    <template v-else-if="reservation">
-      <template v-if="reservation.is_mine">
-        <p class="mt-2">You hold this deal. <span class="font-semibold">{{ timeLeft }} left</span>.</p>
-        <button v-if="!confirming" type="button" class="mt-3 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-100" @click="confirming = 'cancel'">Cancel reservation</button>
+      <template v-if="deal.status === 'sold'">
+        <p class="mt-2 text-muted">This deal has been sold.</p>
       </template>
-      <template v-else-if="isOperator && reservation.reserved_by">
-        <p class="mt-2">
-          Reserved by <span class="font-medium">{{ reservation.reserved_by.name }}</span>
-          ({{ reservation.reserved_by.email }}). {{ timeLeft }} left.
-        </p>
-        <div v-if="!confirming" class="mt-3 flex flex-wrap gap-2">
-          <button type="button" class="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700" @click="confirming = 'sell'">Mark sold</button>
-          <button type="button" class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-100" @click="confirming = 'release'">Release</button>
-        </div>
+
+      <template v-else-if="reservation">
+        <template v-if="reservation.is_mine">
+          <p class="mt-2">You hold this deal. <span class="font-semibold">{{ timeLeft }} left</span>.</p>
+          <UButton v-if="!confirming" class="mt-3" color="neutral" variant="outline" label="Cancel reservation" @click="confirming = 'cancel'" />
+        </template>
+        <template v-else-if="isOperator && reservation.reserved_by">
+          <p class="mt-2">
+            Reserved by <span class="font-medium">{{ reservation.reserved_by.name }}</span>
+            ({{ reservation.reserved_by.email }}). {{ timeLeft }} left.
+          </p>
+          <div v-if="!confirming" class="mt-3 flex flex-wrap gap-2">
+            <UButton label="Mark sold" @click="confirming = 'sell'" />
+            <UButton color="neutral" variant="outline" label="Release" @click="confirming = 'release'" />
+          </div>
+        </template>
+        <p v-else class="mt-2 text-muted">Reserved, available again in {{ timeLeft }} if not completed.</p>
       </template>
-      <p v-else class="mt-2 text-gray-700">Reserved, available again in {{ timeLeft }} if not completed.</p>
-    </template>
 
-    <template v-else>
-      <template v-if="isInvestor">
-        <p class="mt-2 text-gray-700">Reserving gives you an exclusive 72-hour window on this deal.</p>
-        <button v-if="!confirming" type="button" class="mt-3 rounded-md bg-gray-900 px-5 py-2.5 font-medium text-white hover:bg-gray-700" @click="confirming = 'reserve'">Reserve for 72 hours</button>
+      <template v-else>
+        <template v-if="isInvestor">
+          <p class="mt-2 text-muted">Reserving gives you an exclusive 72-hour window on this deal.</p>
+          <UButton v-if="!confirming" class="mt-3" size="lg" label="Reserve for 72 hours" @click="confirming = 'reserve'" />
+        </template>
+        <p v-else class="mt-2 text-muted">Available. Investors can reserve it for 72 hours.</p>
       </template>
-      <p v-else class="mt-2 text-gray-700">Available. Investors can reserve it for 72 hours.</p>
-    </template>
 
-    <div v-if="confirming" class="mt-4 rounded-md border border-gray-300 bg-gray-50 p-4" role="alertdialog" aria-labelledby="reservation-confirm-title">
-      <p id="reservation-confirm-title" class="font-medium">{{ CONFIRM[confirming].title }}</p>
-      <div class="mt-3 flex gap-2">
-        <button ref="confirmButton" type="button" class="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50" :disabled="busy" @click="run(confirming)">
-          {{ busy ? 'Working...' : CONFIRM[confirming].button }}
-        </button>
-        <button type="button" class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium" :disabled="busy" @click="confirming = null">Back</button>
-      </div>
-    </div>
+      <UAlert
+        v-if="confirming"
+        class="mt-4"
+        color="neutral"
+        variant="subtle"
+        role="alertdialog"
+        aria-labelledby="reservation-confirm-title"
+      >
+        <template #title>
+          <span id="reservation-confirm-title">{{ CONFIRM[confirming].title }}</span>
+        </template>
+        <template #description>
+          <div class="mt-2 flex gap-2">
+            <UButton ref="confirmButton" :loading="busy" :label="busy ? 'Working...' : CONFIRM[confirming].button" @click="run(confirming)" />
+            <UButton color="neutral" variant="outline" label="Back" :disabled="busy" @click="confirming = null" />
+          </div>
+        </template>
+      </UAlert>
 
-    <p class="mt-3 text-sm" aria-live="polite">{{ status }}</p>
-  </section>
+      <p class="mt-3 text-sm" aria-live="polite">{{ status }}</p>
+    </section>
+  </UCard>
 </template>
