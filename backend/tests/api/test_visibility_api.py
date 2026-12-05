@@ -13,10 +13,10 @@ async def world(db: AsyncSession, login):
     attributed = await make_user(db, Role.investor)
     direct = await make_user(db, Role.investor)
     await attribute(db, attributed, partner)
-    await set_criteria(db, partner, property_type_tags=["retail"], outcodes=["M"])
-    manchester = await make_deal(db, operator, title="Manchester retail", tags=["retail"], outcode="M1")
-    london = await make_deal(db, operator, title="London office", tags=["office"], outcode="SW1A")
-    m_office = await make_deal(db, operator, title="Manchester office", tags=["office"], outcode="M2")
+    await set_criteria(db, partner, property_type_tags=["consented-sites"], outcodes=["M"])
+    manchester = await make_deal(db, operator, title="Manchester retail", tags=["consented-sites"], outcode="M1")
+    london = await make_deal(db, operator, title="London office", tags=["permitted-development"], outcode="SW1A")
+    m_office = await make_deal(db, operator, title="Manchester office", tags=["permitted-development"], outcode="M2")
     return {
         "deals": {"manchester": str(manchester.id), "london": str(london.id), "m_office": str(m_office.id)},
         "op": await login(operator),

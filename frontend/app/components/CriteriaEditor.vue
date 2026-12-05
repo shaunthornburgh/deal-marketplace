@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PROPERTY_TYPES } from '~/composables/useDeals'
+import { PROPERTY_TYPE_ITEMS } from '~/composables/useDeals'
 import { validationFields, type PartnerCriteria, type PartnerRow } from '~/composables/usePartners'
 
 const FIELD_MESSAGES: Record<string, string> = {
@@ -84,7 +84,7 @@ const radiusError = computed(() => errors.value.centre_lat || errors.value.centr
     <div>
       <UCheckboxGroup
         v-model="form.property_type_tags"
-        :items="[...PROPERTY_TYPES]"
+        :items="PROPERTY_TYPE_ITEMS"
         legend="Property types (none = all)"
         orientation="horizontal"
         :aria-describedby="errors.property_type_tags ? `types-error-${id}` : undefined"

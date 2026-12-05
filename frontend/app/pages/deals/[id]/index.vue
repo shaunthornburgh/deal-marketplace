@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { STATUS_BADGES, formatPrice, type Deal } from '~/composables/useDeals'
+import { STATUS_BADGES, formatPrice, propertyTypeLabel, type Deal } from '~/composables/useDeals'
 
 const route = useRoute()
 const { user } = useAuth()
@@ -64,7 +64,7 @@ async function confirmDelete() {
             <!-- Opaque badges so they stay readable over any photo. -->
             <ul v-if="deal.property_type_tags.length" class="absolute inset-x-3 top-3 flex flex-wrap gap-1" aria-label="Property types">
               <li v-for="tag in deal.property_type_tags" :key="tag">
-                <UBadge color="neutral" variant="outline" class="bg-default" :label="tag" />
+                <UBadge color="neutral" variant="outline" class="bg-default" :label="propertyTypeLabel(tag)" />
               </li>
             </ul>
           </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PROPERTY_TYPES, type Deal, type DealInput, type PropertyType } from '~/composables/useDeals'
+import { PROPERTY_TYPE_ITEMS, type Deal, type DealInput, type PropertyType } from '~/composables/useDeals'
 
 export type DealFieldErrors = Partial<Record<FormField | 'form', string>>
 type FormField = 'title' | 'price' | 'yield_pct' | 'property_type_tags' | 'outcode' | 'lat' | 'lng' | 'analysis_summary' | 'source_reference'
@@ -74,7 +74,7 @@ function submit() {
       <div>
         <UCheckboxGroup
           v-model="form.property_type_tags"
-          :items="[...PROPERTY_TYPES]"
+          :items="PROPERTY_TYPE_ITEMS"
           legend="Property types"
           orientation="horizontal"
           :aria-describedby="errors.property_type_tags ? 'property_type_tags-error' : undefined"

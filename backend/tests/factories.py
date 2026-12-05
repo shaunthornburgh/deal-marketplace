@@ -46,7 +46,7 @@ async def make_deal(
         title=title,
         price_pence=100_000_00,
         yield_pct=Decimal("6.50"),
-        property_type_tags=tags or ["retail"],
+        property_type_tags=tags or ["consented-sites"],
         outcode=outcode,
         lat=lat,
         lng=lng,

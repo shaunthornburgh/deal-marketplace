@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PROPERTY_TYPES, STATUS_BADGES, formatPrice, formatTimeLeft, timeUntil, type Deal, type DealQuery } from '~/composables/useDeals'
+import { PROPERTY_TYPE_ITEMS, STATUS_BADGES, propertyTypeLabel, formatPrice, formatTimeLeft, timeUntil, type Deal, type DealQuery } from '~/composables/useDeals'
 
 const FILTER_KEYS = ['property_type', 'min_price', 'max_price', 'min_yield', 'status', 'outcode'] as const
 type FilterKey = (typeof FILTER_KEYS)[number]
@@ -53,7 +53,7 @@ function applyFilters() {
 
 // Select items cannot use an empty value, so "Any" maps to the empty filter string.
 const ANY = 'any'
-const TYPE_ITEMS = [{ label: 'Any', value: ANY }, ...PROPERTY_TYPES.map((type) => ({ label: type, value: type }))]
+const TYPE_ITEMS = [{ label: 'Any', value: ANY }, ...PROPERTY_TYPE_ITEMS]
 const STATUS_ITEMS = [
   { label: 'Any', value: ANY },
   { label: 'Available', value: 'available' },
@@ -88,7 +88,7 @@ function clearFilters() {
     <UCard class="mt-6">
       <form class="grid gap-4 sm:grid-cols-3 lg:grid-cols-6" @submit.prevent="applyFilters">
         <UFormField label="Property type" name="property_type">
-          <USelect v-model="typeModel" :items="TYPE_ITEMS" class="w-full" />
+          <USelect v-model="typeModel" :items="TYPE_ITEMS" class="w-full" :ui="{ content: 'min-w-fit' }" />
         </UFormField>
         <UFormField label="Min price (£)" name="min_price">
           <UInput v-model="form.min_price" type="number" :min="0" :step="1" class="w-full" />
@@ -141,7 +141,7 @@ function clearFilters() {
                   <UBadge :color="STATUS_BADGES[deal.status]" variant="solid" :label="deal.status" />
                   <ul class="flex flex-wrap gap-1" aria-label="Property types">
                     <li v-for="tag in deal.property_type_tags" :key="tag">
-                      <UBadge color="neutral" variant="outline" class="bg-default" :label="tag" />
+                      <UBadge color="neutral" variant="outline" class="bg-default" :label="propertyTypeLabel(tag)" />
                     </li>
                   </ul>
                 </div>

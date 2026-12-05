@@ -9,7 +9,7 @@ VALID = {
     "title": "  Corner retail unit  ",
     "price_pence": 25_000_000,
     "yield_pct": "6.5",
-    "property_type_tags": ["office", "retail", "office"],
+    "property_type_tags": ["permitted-development", "consented-sites", "permitted-development"],
     "outcode": " sw1a ",
 }
 
@@ -22,7 +22,7 @@ def test_valid_deal_is_normalised() -> None:
     d = deal()
     assert d.title == "Corner retail unit"
     assert d.outcode == "SW1A"
-    assert d.property_type_tags == ["retail", "office"]
+    assert d.property_type_tags == ["consented-sites", "permitted-development"]
     assert d.yield_pct == Decimal("6.5")
     assert d.analysis_summary == ""
     assert d.source_reference is None
@@ -39,10 +39,31 @@ def test_outcodes_rejected(outcode: str) -> None:
         deal(outcode=outcode)
 
 
-@pytest.mark.parametrize("tags", [[], ["castle"], ["retail", "castle"]])
+@pytest.mark.parametrize("tags", [[], ["castle"], ["consented-sites", "castle"]])
 def test_tags_must_be_known_and_non_empty(tags: list[str]) -> None:
     with pytest.raises(ValidationError):
         deal(property_type_tags=tags)
+
+
+@pytest.mark.parametrize("tag", ["consented-sites", "permitted-development", "short-leases", "residential-blocks"])
+def test_each_property_type_accepted(tag: str) -> None:
+    assert deal(property_type_tags=[tag]).property_type_tags == [tag]
+
+
+@pytest.mark.parametrize("old", ["retail", "office", "industrial", "mixed-use", "leisure", "hospitality", "land"])
+def test_old_property_types_rejected(old: str) -> None:
+    with pytest.raises(ValidationError, match="unknown property types"):
+        deal(property_type_tags=[old])
+
+
+def test_tags_follow_canonical_order() -> None:
+    tags = ["residential-blocks", "consented-sites", "short-leases", "permitted-development"]
+    assert deal(property_type_tags=tags).property_type_tags == [
+        "consented-sites",
+        "permitted-development",
+        "short-leases",
+        "residential-blocks",
+    ]
 
 
 def test_lat_lng_must_come_together() -> None:

@@ -1,14 +1,27 @@
+// Keep in the same order as PROPERTY_TYPES in backend/app/deals.py (the canonical order).
 export const PROPERTY_TYPES = [
-  'retail',
-  'office',
-  'industrial',
-  'mixed-use',
-  'leisure',
-  'hospitality',
-  'land',
+  'consented-sites',
+  'permitted-development',
+  'short-leases',
+  'residential-blocks',
 ] as const
 
 export type PropertyType = (typeof PROPERTY_TYPES)[number]
+
+export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
+  'consented-sites': 'Consented Sites',
+  'permitted-development': 'Permitted Development',
+  'short-leases': 'Short Leases',
+  'residential-blocks': 'Residential Blocks',
+}
+
+/** Display label for a stored type slug; an unknown slug is shown as-is. */
+export function propertyTypeLabel(slug: string): string {
+  return PROPERTY_TYPE_LABELS[slug as PropertyType] ?? slug
+}
+
+/** Checkbox and select items: label shown, slug stored. */
+export const PROPERTY_TYPE_ITEMS = PROPERTY_TYPES.map((value) => ({ label: PROPERTY_TYPE_LABELS[value], value }))
 export type DealStatus = 'available' | 'reserved' | 'sold'
 
 export interface DealPhoto {

@@ -22,7 +22,7 @@ def test_no_filters_means_no_conditions() -> None:
 def test_each_filter_builds_its_condition() -> None:
     conditions = sql(
         DealFilters(
-            property_type="retail",
+            property_type="consented-sites",
             min_price_pence=100,
             max_price_pence=900,
             min_yield=Decimal("5.5"),
@@ -30,7 +30,7 @@ def test_each_filter_builds_its_condition() -> None:
             outcode="sw1",
         )
     )
-    assert conditions[0] == "'retail' = ANY (deals.property_type_tags)"
+    assert conditions[0] == "'consented-sites' = ANY (deals.property_type_tags)"
     assert conditions[1] == "deals.price_pence >= 100"
     assert conditions[2] == "deals.price_pence <= 900"
     assert conditions[3] == "deals.yield_pct >= 5.5"

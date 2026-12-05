@@ -9,19 +9,20 @@
 
 ## 1. Problem - What problem are we solving?
 
-UK commercial and mixed-use property deals are hard for investors to access consistently, and sourcers struggle to monetise their networks. The operator already sources and analyses deals (via an existing internal scout-api). This platform turns that into a private marketplace: the operator publishes analysed deals, partners (sourcers) sell them to their own investors (earning 1%), and the operator can also sell direct (earning 2%). Investors get an invite-only place to browse matching deals, reserve them with a deposit for a 72-hour exclusive window, or buy outright. Attribution is automatic so fee shares are clear.
+UK development and residential property deals (consented sites, permitted development, short leases and residential blocks) are hard for investors to access consistently, and sourcers struggle to monetise their networks. The operator already sources and analyses deals (via an existing internal scout-api). This platform turns that into a private marketplace: the operator publishes analysed deals, partners (sourcers) sell them to their own investors (earning 1%), and the operator can also sell direct (earning 2%). Investors get an invite-only place to browse matching deals, reserve them with a deposit for a 72-hour exclusive window, or buy outright. Attribution is automatic so fee shares are clear.
 
 ## 2. Users - Who is this for?
 
 - **Operator** (single primary user): sources deals, publishes them, triggers re-analysis, sells direct, manages the platform.
-- **Partners / Sourcers**: specialise by property type and geography, get their own landing page and invite tools, recommend/send deals, earn 1% on attributed sales.
-- **Investors**: invite-only, browse deals that match their partner’s criteria (or all deals if invited by the operator), reserve or purchase.
+- **Partners / Sourcers**: specialise by property type and geography, get their own landing page and invite tools, see the investors linked to them and set each one's requirements, recommend/send deals, earn 1% on attributed sales.
+- **Investors**: invite-only, browse deals that match their partner’s criteria narrowed by their own requirements (or all deals if invited by the operator), reserve or purchase. They can view their requirements but only their partner can edit them.
 
 ## 3. Features - What does the MVP need?
 
 - Invite-only auth and user roles (operator, partner, investor)
 - Deal catalogue with filters; partners only see matching deals (property-type tags + geography)
 - Partner landing pages (`/s/{slug}`) with attribution cookies
+- Partner investor list: partners see their linked investors and edit each investor’s requirements (property types, locations/radius); requirements narrow what that investor sees, within the partner’s criteria
 - Partner invite tools (personal link, QR code, share) and recommend/send deal (to existing investors or new people via email)
 - Operator can share/sell any deal directly (2% fee)
 - 72-hour reservation lock with Stripe deposit; status machine (Available → Reserved → Sold/Released)
@@ -33,6 +34,8 @@ UK commercial and mixed-use property deals are hard for investors to access cons
 
 - Users (roles, invite status, partner profile: tags, geography/outcodes/radius/UK-wide flag, slug, invite link)
 - Deals (title, price, yield, photos, analysis summary, status, property-type tags, location/outcode/lat-lng, source reference)
+- Investor requirements (per partner-linked investor: property types, locations/outcodes, radius; editable by the owning partner, read-only to the investor)
+- Property types the app starts with: Consented Sites, Permitted Development, Short Leases, Residential Blocks
 - Reservations (deal, investor, deposit status, 72h expiry, Stripe payment intent)
 - Attributions (partner ↔ investor, partner ↔ deal sale)
 - Invite activity and recommendations

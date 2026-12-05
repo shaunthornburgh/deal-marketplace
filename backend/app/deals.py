@@ -13,13 +13,10 @@ if TYPE_CHECKING:
     from app.schemas import DealFilters
 
 PROPERTY_TYPES: tuple[str, ...] = (
-    "retail",
-    "office",
-    "industrial",
-    "mixed-use",
-    "leisure",
-    "hospitality",
-    "land",
+    "consented-sites",
+    "permitted-development",
+    "short-leases",
+    "residential-blocks",
 )
 
 

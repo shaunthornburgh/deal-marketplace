@@ -1,3 +1,5 @@
+import { propertyTypeLabel } from '~/composables/useDeals'
+
 export interface PartnerProfile {
   slug: string
   display_name: string
@@ -45,7 +47,7 @@ export interface PartnerRow {
 }
 
 export function describeTypes(criteria: PartnerCriteria): string {
-  return criteria.property_type_tags.length ? criteria.property_type_tags.join(', ') : 'All property types'
+  return criteria.property_type_tags.length ? criteria.property_type_tags.map(propertyTypeLabel).join(', ') : 'All property types'
 }
 
 export function describeLocation(criteria: PartnerCriteria): string {

@@ -62,7 +62,7 @@ async function submit() {
       <h1 class="mt-2 text-3xl font-semibold text-highlighted">{{ profile.display_name }}</h1>
       <p v-if="profile.bio" class="mt-4 whitespace-pre-line text-default">{{ profile.bio }}</p>
       <p class="mt-4 text-default">
-        Private, invite-only access to analysed UK commercial and mixed-use property deals.
+        Private, invite-only access to analysed UK development and residential property deals.
       </p>
 
       <UCard v-if="!user" class="mt-8">

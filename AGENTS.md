@@ -13,8 +13,9 @@ for optional tool settings.
 
 ## What this is
 
-Deal Marketplace: an invite-only marketplace for UK commercial and mixed-use
-property deals. The operator publishes analysed deals, partners (sourcers) sell
+Deal Marketplace: an invite-only marketplace for UK development and residential
+property deals (consented sites, permitted development, short leases and
+residential blocks). The operator publishes analysed deals, partners (sourcers) sell
 them to their own investors with automatic attribution, and investors reserve
 deals with a Stripe deposit for a 72-hour exclusive window.
 

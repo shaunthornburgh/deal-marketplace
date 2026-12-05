@@ -1,20 +1,20 @@
 # Deal Marketplace - Project Overview
 
-<!-- blueprint:source-hash f081e7895210dfa3850648666fa2ee1a6518e75b99c99848d1907d80f546e729 -->
+<!-- blueprint:source-hash c80186549cfedd67cd986d2bd550411d9143cbf042a4b24c272fd0662aefeac5 -->
 
-> Invite-only marketplace where an operator publishes analysed UK commercial and mixed-use property deals, partners sell them to their own investors with automatic attribution, and investors reserve deals with a 72-hour Stripe deposit.
+> Invite-only marketplace where an operator publishes analysed UK development and residential property deals, partners sell them to their own investors with automatic attribution, and investors reserve deals with a 72-hour Stripe deposit.
 
 ## Problem
 
-UK commercial and mixed-use deals are hard for investors to access consistently, and sourcers struggle to monetise their networks. The operator already sources and analyses deals through an internal scout-api. This platform turns that output into a private marketplace with clear, automatic fee attribution.
+UK development and residential deals (consented sites, permitted development, short leases, residential blocks) are hard for investors to access consistently, and sourcers struggle to monetise their networks. The operator already sources and analyses deals through an internal scout-api. This platform turns that output into a private marketplace with clear, automatic fee attribution.
 
 ## Users
 
 | Role | Count | Needs |
 | --- | --- | --- |
 | **Operator** | 1 | Publish/import deals, trigger re-analysis, sell direct (2% fee), manage platform |
-| **Partner (sourcer)** | low dozens | Specialise by property-type tags + geography, own landing page `/s/{slug}`, invite tools, recommend/send deals, earn 1% on attributed sales |
-| **Investor** | low hundreds | Invite-only. Browse deals matching their partner's criteria (all deals if invited by the operator), reserve with a deposit |
+| **Partner (sourcer)** | low dozens | Specialise by property-type tags + geography, own landing page `/s/{slug}`, invite tools, see linked investors and set each one's requirements, recommend/send deals, earn 1% on attributed sales |
+| **Investor** | low hundreds | Invite-only. Browse deals matching their partner's criteria narrowed by their own requirements (all deals if invited by the operator), reserve with a deposit. View their requirements; only their partner edits them |
 
 All access is invite-only; there is no anonymous or self-serve tier.
 
@@ -41,6 +41,8 @@ All access is invite-only; there is no anonymous or self-serve tier.
    - **7b. Deal listing cards** - catalogue cards with KPIs from real deal data (`listings.html`).
    - **7c. Investor appraisal layout** - deal detail laid out like `appraisal.html`, real deal data only.
    - **7d. Profile page layout** - partner `/profile` page following `settings.html`'s identity section, existing data only (name, tags, area, link). Partners only.
+18. **Property types update** - replace the seven starting types (retail, office, industrial, mixed-use, leisure, hospitality, land) with Consented Sites, Permitted Development, Short Leases and Residential Blocks. Existing deal tags and partner criteria using the old types are cleared, not mapped.
+19. **Partner investor list** - partners see their linked investors and edit each one's requirements (property types, locations / radius). Requirements narrow what that investor sees within the partner's criteria (extends feature 4). Investors view their own requirements, read-only.
 8. **Stripe deposit** - pay deposit to reserve, webhook handling, release on expiry.
 9. **Partner invite tools** - personal invite link, QR code (view + download), share sheet, basic invite activity.
 10. **Partner recommend / send deal** - recommend to linked investors; emailed personalised link to non-users, with attribution.
@@ -59,6 +61,8 @@ All access is invite-only; there is no anonymous or self-serve tier.
 
 Derived from plan section 4. Money is stored as integer pence. Field-level details are confirmed per feature in `/feature`.
 
+**Property types** (starting list, from feature 18): Consented Sites, Permitted Development, Short Leases, Residential Blocks. Deal tags, partner criteria and investor requirements all use this one list. Until feature 18 lands, the code still uses the earlier seven types.
+
 ### User
 
 - `id` (uuid), `email` (unique), `name` (str)
@@ -75,7 +79,7 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 - `property_type_tags` (list of str)
 - `outcodes` (list of str), `centre_lat` / `centre_lng` (float, nullable), `radius_km` (number, nullable), `uk_wide` (bool)
 
-> Locked by feature 4: visibility matching uses these fields against Deal tags and location.
+> Locked by feature 4: visibility matching uses these fields against Deal tags and location. Feature 19 narrows it further by the investor's requirements.
 
 ### Deal
 
@@ -104,6 +108,16 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 - Attributed sale -> 1% partner fee; no partner -> operator direct 2% fee.
 
 > TODO: plan does not say whether investor attribution is first-touch, last-touch, or permanent.
+
+### InvestorRequirements (feature 19)
+
+- `investor_id` (fk User, unique) - only investors linked to a partner (via Attribution)
+- `property_type_tags` (list of str, from the property types list)
+- locations: `outcodes` (list of str) and a radius (`centre_lat` / `centre_lng` float, `radius_km` number, nullable), following PartnerProfile's shape
+- Editable only by the investor's owning partner; read-only to the investor.
+- Visibility: an investor sees deals that match their partner's criteria **and** their own requirements. Operator-invited investors have no partner and no requirements, and still see all deals.
+
+> TODO: exact fields and the meaning of empty requirements are confirmed in `/feature 19` (see Open questions).
 
 ### InviteActivity / Recommendation
 
@@ -141,6 +155,7 @@ Clean, professional, investor-focused. Light theme by default with a dark-mode t
 - **Visual direction (feature 7):** layout from the Stitch mockups in `blueprint/reference/` (`listings.html`, `appraisal.html`, `settings.html`); font and look from jv-hub; colours primary teal and neutral slate. Light theme by default with a colour-mode toggle for dark mode. Mockup content with no backing data (BMV, views/enquiries, compliance, appraisal financials, comparables, payouts, notification preferences, 2FA, account deactivation) is not built.
 - App shell - left sidebar + sticky top bar; profile link in the account menu (feature 7)
 - Partner profile page - identity and partner-profile fields only (7d; `settings.html` identity section)
+- Partner investor list - linked investors with editable requirements (19); investors see their own requirements read-only
 - Deal catalogue - deal cards with price, yield, KPIs, and status badges; filters
 - Deal detail / investor appraisal - scannable key metrics and a prominent "Reserve for 72 hours" CTA
 - `/s/{slug}` - partner landing page, personal but on-brand; sets attribution cookie
@@ -162,6 +177,9 @@ Clean, professional, investor-focused. Light theme by default with a dark-mode t
 
 > Resolve in the plans, then re-run `/overview`.
 
+- **Empty investor requirements:** does an investor with no requirements set see all of their partner's matches (no narrowing), or nothing?
+- **Feature 19 vs 12:** feature 12's "referred buyers" list overlaps the partner investor list. Should 12 reuse it?
+- **Build order IDs:** features 18 and 19 are built after 7 and before 8. Their numbers are new IDs, not their position.
 - **Feature 7 still points at `prototypes/`:** the build-plan line says the Stitch mockups are in `prototypes/`, but they now live in `blueprint/reference/` (as 7a-7c say).
 - **Appraisal data:** the appraisal mockup shows financials and comparables the Deal model lacks. 7c uses existing fields only; richer analysis may arrive with re-analysis (feature 13).
 - **Feature 1 includes scaffolding**, which is already done. Consider narrowing it to "Auth skeleton".

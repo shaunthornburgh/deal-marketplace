@@ -23,9 +23,25 @@ def test_too_many_outcodes_rejected() -> None:
 
 def test_tags_may_be_empty_but_must_be_known() -> None:
     assert PartnerCriteriaPatch(property_type_tags=[]).property_type_tags == []
-    assert PartnerCriteriaPatch(property_type_tags=["office", "retail", "office"]).property_type_tags == ["retail", "office"]
+    assert PartnerCriteriaPatch(property_type_tags=["permitted-development", "consented-sites", "permitted-development"]).property_type_tags == ["consented-sites", "permitted-development"]
     with pytest.raises(ValidationError):
         PartnerCriteriaPatch(property_type_tags=["castle"])
+
+
+@pytest.mark.parametrize("old", ["retail", "office", "industrial", "mixed-use", "leisure", "hospitality", "land"])
+def test_old_property_types_rejected_in_criteria(old: str) -> None:
+    with pytest.raises(ValidationError, match="unknown property types"):
+        PartnerCriteriaPatch(property_type_tags=[old])
+
+
+def test_criteria_accept_all_types_in_canonical_order() -> None:
+    tags = ["short-leases", "residential-blocks", "permitted-development", "consented-sites"]
+    assert PartnerCriteriaPatch(property_type_tags=tags).property_type_tags == [
+        "consented-sites",
+        "permitted-development",
+        "short-leases",
+        "residential-blocks",
+    ]
 
 
 def test_radius_fields_go_together() -> None:

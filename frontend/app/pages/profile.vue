@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { propertyTypeLabel } from '~/composables/useDeals'
 import { describeLocation, describeTypes, landingUrl, validationFields, type PartnerCriteria } from '~/composables/usePartners'
 
 const FIELD_MESSAGES: Record<string, string> = {
@@ -91,7 +92,7 @@ async function copy() {
               <dd class="mt-1">
                 <ul v-if="criteria.property_type_tags.length" class="flex flex-wrap gap-1" aria-label="Property types">
                   <li v-for="tag in criteria.property_type_tags" :key="tag">
-                    <UBadge color="neutral" variant="outline" :label="tag" />
+                    <UBadge color="neutral" variant="outline" :label="propertyTypeLabel(tag)" />
                   </li>
                 </ul>
                 <span v-else>{{ describeTypes(criteria) }}</span>
