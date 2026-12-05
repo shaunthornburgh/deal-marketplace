@@ -1,6 +1,6 @@
 # Deal Marketplace - Project Overview
 
-<!-- blueprint:source-hash fb9badb78daaad760f7bef321094c99ba40ae54b92660e3d1d7bf9693de3bf73 -->
+<!-- blueprint:source-hash f081e7895210dfa3850648666fa2ee1a6518e75b99c99848d1907d80f546e729 -->
 
 > Invite-only marketplace where an operator publishes analysed UK commercial and mixed-use property deals, partners sell them to their own investors with automatic attribution, and investors reserve deals with a 72-hour Stripe deposit.
 
@@ -40,6 +40,7 @@ All access is invite-only; there is no anonymous or self-serve tier.
    - **7a. Theme & app shell** - primary teal and neutral slate with the jv-hub font, light default with a colour-mode toggle, left sidebar + sticky top bar with role-based navigation.
    - **7b. Deal listing cards** - catalogue cards with KPIs from real deal data (`listings.html`).
    - **7c. Investor appraisal layout** - deal detail laid out like `appraisal.html`, real deal data only.
+   - **7d. Profile page layout** - partner `/profile` page following `settings.html`'s identity section, existing data only (name, tags, area, link). Partners only.
 8. **Stripe deposit** - pay deposit to reserve, webhook handling, release on expiry.
 9. **Partner invite tools** - personal invite link, QR code (view + download), share sheet, basic invite activity.
 10. **Partner recommend / send deal** - recommend to linked investors; emailed personalised link to non-users, with attribution.
@@ -137,8 +138,9 @@ Success fees on closed deals only. Operator direct sale: 2% of deal price. Partn
 
 Clean, professional, investor-focused. Light theme by default with a dark-mode toggle, lots of white space. Mobile-friendly for QR sharing at networking events.
 
-- **Visual direction (feature 7):** layout from the Stitch mockups in `blueprint/reference/` (`listings.html`, `appraisal.html`, `settings.html`); font and look from jv-hub; colours primary teal and neutral slate. Light theme by default with a colour-mode toggle for dark mode. Mockup content with no backing data (BMV, views/enquiries, compliance, appraisal financials, comparables) is not built.
-- App shell - left sidebar + sticky top bar (feature 7)
+- **Visual direction (feature 7):** layout from the Stitch mockups in `blueprint/reference/` (`listings.html`, `appraisal.html`, `settings.html`); font and look from jv-hub; colours primary teal and neutral slate. Light theme by default with a colour-mode toggle for dark mode. Mockup content with no backing data (BMV, views/enquiries, compliance, appraisal financials, comparables, payouts, notification preferences, 2FA, account deactivation) is not built.
+- App shell - left sidebar + sticky top bar; profile link in the account menu (feature 7)
+- Partner profile page - identity and partner-profile fields only (7d; `settings.html` identity section)
 - Deal catalogue - deal cards with price, yield, KPIs, and status badges; filters
 - Deal detail / investor appraisal - scannable key metrics and a prominent "Reserve for 72 hours" CTA
 - `/s/{slug}` - partner landing page, personal but on-brand; sets attribution cookie

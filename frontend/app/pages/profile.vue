@@ -11,6 +11,8 @@ const state = ref<'loading' | 'ready' | 'error'>('loading')
 const slug = ref('')
 const criteria = ref<PartnerCriteria | null>(null)
 const form = reactive({ display_name: '', bio: '' })
+// The header shows the saved name, so it does not follow the input while typing.
+const savedName = ref('')
 const errors = ref<Record<string, string>>({})
 const saving = ref(false)
 const status = ref('')
@@ -23,6 +25,7 @@ onMounted(async () => {
     slug.value = profile.slug
     criteria.value = profile.criteria
     Object.assign(form, { display_name: profile.display_name, bio: profile.bio })
+    savedName.value = profile.display_name
     state.value = 'ready'
   } catch {
     state.value = 'error'
@@ -36,6 +39,7 @@ async function save() {
   try {
     const profile = await updateMyProfile({ ...form })
     Object.assign(form, { display_name: profile.display_name, bio: profile.bio })
+    savedName.value = profile.display_name
     status.value = 'Profile saved.'
   } catch (err) {
     errors.value = errorStatus(err) === 422 ? validationFields(err, FIELD_MESSAGES) : { form: UNEXPECTED_ERROR }
@@ -58,50 +62,65 @@ async function copy() {
 <template>
   <main class="mx-auto max-w-6xl px-4 py-8">
     <h1 class="text-2xl font-semibold text-highlighted">My profile</h1>
+    <p class="mt-1 text-sm text-muted">Your partner identity and landing page.</p>
 
     <p v-if="state === 'loading'" class="mt-6 text-sm text-muted">Loading...</p>
     <p v-else-if="state === 'error'" class="mt-6 text-error" role="alert">{{ UNEXPECTED_ERROR }}</p>
 
-    <template v-else>
-      <UCard class="mt-6">
-        <section aria-labelledby="link-heading">
-          <h2 id="link-heading" class="font-semibold text-highlighted">Your landing page</h2>
-          <div class="mt-2 flex flex-wrap items-center gap-3">
-            <ULink :to="url" target="_blank" rel="noopener" class="break-all text-sm underline">{{ url }}</ULink>
-            <UButton size="sm" color="neutral" variant="outline" label="Copy" @click="copy" />
+    <UCard v-else class="mt-6">
+      <section aria-labelledby="identity-heading" class="space-y-6">
+        <header class="flex flex-col gap-4 border-b border-default pb-6 sm:flex-row sm:items-center">
+          <UAvatar :alt="savedName" size="3xl" />
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="identity-heading" class="text-xl font-semibold text-highlighted">{{ savedName }}</h2>
+              <UBadge color="neutral" variant="subtle" label="Partner" />
+            </div>
+            <div class="mt-1 flex flex-wrap items-center gap-3">
+              <ULink :to="url" target="_blank" rel="noopener" class="break-all text-sm underline">{{ url }}</ULink>
+              <UButton size="sm" color="neutral" variant="outline" label="Copy" @click="copy" />
+            </div>
+            <p class="mt-1 text-sm text-muted" aria-live="polite">{{ copyStatus }}</p>
           </div>
-          <p class="mt-1 text-sm text-muted" aria-live="polite">{{ copyStatus }}</p>
-        </section>
-      </UCard>
+        </header>
 
-      <UCard v-if="criteria" class="mt-6">
-        <section aria-labelledby="specialisms-heading">
-          <h2 id="specialisms-heading" class="font-semibold text-highlighted">Your specialisms</h2>
-          <dl class="mt-2 grid gap-2 text-sm sm:grid-cols-[10rem_1fr]">
-            <dt class="text-muted">Property types</dt>
-            <dd>{{ describeTypes(criteria) }}</dd>
-            <dt class="text-muted">Location</dt>
-            <dd>{{ describeLocation(criteria) }}</dd>
+        <div v-if="criteria">
+          <dl class="grid gap-4 text-sm md:grid-cols-2">
+            <div>
+              <dt class="text-muted">Property types</dt>
+              <dd class="mt-1">
+                <ul v-if="criteria.property_type_tags.length" class="flex flex-wrap gap-1" aria-label="Property types">
+                  <li v-for="tag in criteria.property_type_tags" :key="tag">
+                    <UBadge color="neutral" variant="outline" :label="tag" />
+                  </li>
+                </ul>
+                <span v-else>{{ describeTypes(criteria) }}</span>
+              </dd>
+            </div>
+            <div>
+              <dt class="text-muted">Location</dt>
+              <dd class="mt-1">{{ describeLocation(criteria) }}</dd>
+            </div>
           </dl>
           <p class="mt-3 text-sm text-muted">Set by the Deal Marketplace team. You and your investors see deals that match these.</p>
-        </section>
-      </UCard>
+        </div>
 
-      <UCard class="mt-6">
-        <form class="space-y-5" novalidate @submit.prevent="save">
-          <p v-if="errors.form" role="alert" class="text-sm text-error">{{ errors.form }}</p>
+        <form class="grid gap-5 border-t border-default pt-6 md:grid-cols-2" novalidate @submit.prevent="save">
+          <p v-if="errors.form" role="alert" class="text-sm text-error md:col-span-2">{{ errors.form }}</p>
           <UFormField label="Display name" name="display_name" :error="errors.display_name || undefined">
             <UInput v-model="form.display_name" type="text" :maxlength="100" required class="w-full" />
             <template #error="{ error: message }"><span v-if="message" role="alert">{{ message }}</span></template>
           </UFormField>
-          <UFormField label="Bio" name="bio" help="Shown on your landing page. Up to 1,000 characters." :error="errors.bio || undefined">
+          <UFormField label="Bio" name="bio" help="Shown on your landing page. Up to 1,000 characters." :error="errors.bio || undefined" class="md:col-span-2">
             <UTextarea v-model="form.bio" :rows="5" :maxlength="1000" class="w-full" />
             <template #error="{ error: message }"><span v-if="message" role="alert">{{ message }}</span></template>
           </UFormField>
-          <UButton type="submit" :loading="saving" :label="saving ? 'Saving...' : 'Save profile'" />
-          <p class="text-sm text-success" aria-live="polite">{{ status }}</p>
+          <div class="flex flex-wrap items-center justify-between gap-3 md:col-span-2">
+            <p class="text-sm text-success" aria-live="polite">{{ status }}</p>
+            <UButton type="submit" class="ms-auto" :loading="saving" :label="saving ? 'Saving...' : 'Save profile changes'" />
+          </div>
         </form>
-      </UCard>
-    </template>
+      </section>
+    </UCard>
   </main>
 </template>
