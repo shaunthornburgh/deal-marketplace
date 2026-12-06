@@ -66,12 +66,12 @@ def test_tags_follow_canonical_order() -> None:
     ]
 
 
-def test_lat_lng_must_come_together() -> None:
-    assert deal(lat=53.48, lng=-2.24).lat == 53.48
+@pytest.mark.parametrize("field", ["lat", "lng"])
+def test_coordinates_are_rejected(field: str) -> None:
     with pytest.raises(ValidationError):
-        deal(lat=53.48)
+        deal(**{field: 53.48})
     with pytest.raises(ValidationError):
-        deal(lng=-2.24)
+        DealPatch(**{field: 53.48})
 
 
 @pytest.mark.parametrize("value", ["-0.01", "100.01", "6.555"])
@@ -91,10 +91,7 @@ def test_blank_source_reference_becomes_none() -> None:
     assert deal(source_reference=" SC-12 ").source_reference == "SC-12"
 
 
-def test_patch_requires_lat_lng_together_and_rejects_null_required() -> None:
-    assert DealPatch(lat=None, lng=None).model_fields_set == {"lat", "lng"}
-    with pytest.raises(ValidationError):
-        DealPatch(lat=51.5)
+def test_patch_rejects_null_required() -> None:
     with pytest.raises(ValidationError):
         DealPatch(title=None)
 

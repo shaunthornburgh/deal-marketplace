@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { describeLocation, describeTypes, type PartnerRow } from '~/composables/usePartners'
+import { describeLocation, describeTypes, type EditableCriteria, type PartnerRow } from '~/composables/usePartners'
 
 const SLUG_ERRORS: Record<string, string> = {
   slug_taken: 'That slug is already taken.',
 }
 
-const { listPartners, updateSlug } = usePartners()
+const { listPartners, updateSlug, updateCriteria } = usePartners()
 const partners = ref<PartnerRow[]>([])
 const drafts = reactive<Record<string, string>>({})
 const rowErrors = reactive<Record<string, string>>({})
@@ -22,6 +22,12 @@ onMounted(async () => {
     state.value = 'error'
   }
 })
+
+async function saveCriteria(partner: PartnerRow, body: Partial<EditableCriteria>) {
+  const updated = await updateCriteria(partner.user_id, body)
+  Object.assign(partner, updated)
+  return updated.criteria
+}
 
 async function save(partner: PartnerRow) {
   const slug = (drafts[partner.user_id] ?? '').trim()
@@ -93,7 +99,7 @@ async function save(partner: PartnerRow) {
               <p class="text-muted">{{ describeLocation(partner.criteria) }}</p>
               <details class="mt-2">
                 <summary class="cursor-pointer font-medium text-primary underline">Edit criteria</summary>
-                <CriteriaEditor :partner="partner" @saved="(row) => Object.assign(partner, row)" />
+                <CriteriaEditor :id="partner.user_id" :criteria="partner.criteria" :save="(body) => saveCriteria(partner, body)" />
               </details>
             </td>
           </tr>

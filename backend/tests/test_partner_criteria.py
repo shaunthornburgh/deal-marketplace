@@ -4,21 +4,30 @@ from pydantic import ValidationError
 from app.schemas import PartnerCriteriaPatch
 
 
-def test_outcode_entries_are_normalised_and_deduplicated() -> None:
-    patch = PartnerCriteriaPatch(outcodes=[" m ", "sw1a", "M", "ls10"])
-    assert patch.outcodes == ["M", "SW1A", "LS10"]
+def codes(*entries: str) -> list[dict]:
+    return [{"code": entry} for entry in entries]
+
+
+def test_location_codes_are_normalised() -> None:
+    patch = PartnerCriteriaPatch(locations=[{"code": " m "}, {"code": "sw1a", "radius_km": 5}, {"code": "ls10"}])
+    assert [(e.code, e.radius_km) for e in patch.locations] == [("M", None), ("SW1A", 5), ("LS10", None)]
+
+
+def test_duplicate_codes_rejected() -> None:
+    with pytest.raises(ValidationError, match="more than once"):
+        PartnerCriteriaPatch(locations=codes("M1", "m1"))
 
 
 @pytest.mark.parametrize("entry", ["", "1M", "ABC", "M 1", "SW1A1AA", "XYZ1!", "M-1"])
 def test_bad_outcode_entries_are_rejected(entry: str) -> None:
     with pytest.raises(ValidationError):
-        PartnerCriteriaPatch(outcodes=[entry])
+        PartnerCriteriaPatch(locations=codes(entry))
 
 
-def test_too_many_outcodes_rejected() -> None:
+def test_too_many_locations_rejected() -> None:
     entries = [f"M{n}" for n in range(1, 10)] + [f"B{n}" for n in range(1, 50)]
     with pytest.raises(ValidationError):
-        PartnerCriteriaPatch(outcodes=entries)
+        PartnerCriteriaPatch(locations=codes(*entries))
 
 
 def test_tags_may_be_empty_but_must_be_known() -> None:
@@ -44,33 +53,49 @@ def test_criteria_accept_all_types_in_canonical_order() -> None:
     ]
 
 
-def test_radius_fields_go_together() -> None:
-    patch = PartnerCriteriaPatch(centre_lat=53.48, centre_lng=-2.24, radius_km=25)
-    assert patch.radius_km == 25
-    cleared = PartnerCriteriaPatch(centre_lat=None, centre_lng=None, radius_km=None)
-    assert cleared.model_fields_set == {"centre_lat", "centre_lng", "radius_km"}
-    with pytest.raises(ValidationError):
-        PartnerCriteriaPatch(radius_km=25)
-    with pytest.raises(ValidationError):
-        PartnerCriteriaPatch(centre_lat=53.48, centre_lng=-2.24, radius_km=None)
-
-
-@pytest.mark.parametrize("radius", [0, -1, 1000.5])
-def test_radius_range(radius: float) -> None:
-    with pytest.raises(ValidationError):
-        PartnerCriteriaPatch(centre_lat=53.48, centre_lng=-2.24, radius_km=radius)
-
-
-@pytest.mark.parametrize(("lat", "lng"), [(91, 0), (-91, 0), (0, 181), (0, -181)])
-def test_centre_ranges(lat: float, lng: float) -> None:
-    with pytest.raises(ValidationError):
-        PartnerCriteriaPatch(centre_lat=lat, centre_lng=lng, radius_km=10)
-
-
-def test_non_radius_fields_cannot_be_null_and_extra_forbidden() -> None:
+def test_fields_cannot_be_null_and_extra_forbidden() -> None:
     with pytest.raises(ValidationError):
         PartnerCriteriaPatch(uk_wide=None)
     with pytest.raises(ValidationError):
-        PartnerCriteriaPatch(outcodes=None)
+        PartnerCriteriaPatch(locations=None)
     with pytest.raises(ValidationError):
         PartnerCriteriaPatch(slug="pat")
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"code": "M", "radius_km": 10},  # area
+        {"code": "ZZ9", "radius_km": 10},  # unknown outcode
+        {"code": "M1", "radius_km": 0},
+        {"code": "M1", "radius_km": -1},
+        {"code": "M1", "radius_km": 1000.5},
+        {"code": "M1", "centre_lat": 53.4},
+    ],
+)
+def test_bad_location_radius_rejected(entry: dict) -> None:
+    with pytest.raises(ValidationError):
+        PartnerCriteriaPatch(locations=[entry])
+
+
+def test_known_outcode_radius_accepted() -> None:
+    assert PartnerCriteriaPatch(locations=[{"code": "M1", "radius_km": 1000}]).locations[0].radius_km == 1000
+
+
+@pytest.mark.parametrize("field", ["outcodes", "centre_lat", "centre_lng", "radius_km"])
+def test_removed_fields_rejected(field: str) -> None:
+    from app.schemas import InvestorRequirementsPatch
+
+    for model in (PartnerCriteriaPatch, InvestorRequirementsPatch):
+        with pytest.raises(ValidationError):
+            model(**{field: ["M1"] if field == "outcodes" else 1})
+
+
+def test_oversized_location_list_rejected_quickly() -> None:
+    import time
+
+    entries = [{"code": "M1", "radius_km": 5}] * 20_000
+    started = time.perf_counter()
+    with pytest.raises(ValidationError, match="at most 50 locations"):
+        PartnerCriteriaPatch(locations=entries)
+    assert time.perf_counter() - started < 0.5

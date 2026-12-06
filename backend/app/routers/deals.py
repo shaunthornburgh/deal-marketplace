@@ -32,7 +32,7 @@ from app.schemas import (
     DealReservationOut,
     ReserverOut,
 )
-from app.visibility import deal_matches, viewer_criteria
+from app.visibility import deal_visible, viewer_criteria
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/deals", tags=["deals"])
@@ -68,8 +68,6 @@ def to_deal_out(deal: Deal, viewer: User) -> DealOut:
         status=deal.status,
         property_type_tags=deal.property_type_tags,
         outcode=deal.outcode,
-        lat=deal.lat,
-        lng=deal.lng,
         source_reference=deal.source_reference if include_source else None,
         photos=[
             DealPhotoOut(
@@ -96,7 +94,7 @@ async def get_visible_deal_or_404(db: AsyncSession, deal_id: uuid.UUID, user: Us
     """Like get_deal_or_404, but a deal outside the viewer's scope is reported as missing."""
     deal = await get_deal_or_404(db, deal_id)
     criteria = await viewer_criteria(db, user)
-    if criteria is not None and not deal_matches(criteria, deal):
+    if criteria is not None and not deal_visible(criteria, deal):
         raise deal_not_found()
     return deal
 
@@ -117,7 +115,7 @@ async def list_deals(
     return [
         to_deal_out(deal, user)
         for deal in await db.scalars(query)
-        if criteria is None or deal_matches(criteria, deal)
+        if criteria is None or deal_visible(criteria, deal)
     ]
 
 

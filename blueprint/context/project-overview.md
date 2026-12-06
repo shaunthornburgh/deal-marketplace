@@ -1,6 +1,6 @@
 # Deal Marketplace - Project Overview
 
-<!-- blueprint:source-hash c80186549cfedd67cd986d2bd550411d9143cbf042a4b24c272fd0662aefeac5 -->
+<!-- blueprint:source-hash cd12fb5f895ccc6f9a0df02c50412609153874c834a251f7c10ad136ca7c036b -->
 
 > Invite-only marketplace where an operator publishes analysed UK development and residential property deals, partners sell them to their own investors with automatic attribution, and investors reserve deals with a 72-hour Stripe deposit.
 
@@ -42,7 +42,7 @@ All access is invite-only; there is no anonymous or self-serve tier.
    - **7c. Investor appraisal layout** - deal detail laid out like `appraisal.html`, real deal data only.
    - **7d. Profile page layout** - partner `/profile` page following `settings.html`'s identity section, existing data only (name, tags, area, link). Partners only.
 18. **Property types update** - replace the seven starting types (retail, office, industrial, mixed-use, leisure, hospitality, land) with Consented Sites, Permitted Development, Short Leases and Residential Blocks. Existing deal tags and partner criteria using the old types are cleared, not mapped.
-19. **Partner investor list** - partners see their linked investors and edit each one's requirements (property types, locations / radius). Requirements narrow what that investor sees within the partner's criteria (extends feature 4). Investors view their own requirements, read-only.
+19. **Partner investor list** - partners see their linked investors and edit each one's requirements (property types, locations as outcodes or postcode areas, each outcode with an optional radius). Requirements narrow what that investor sees within the partner's criteria (extends feature 4). Investors view their own requirements, read-only.
 8. **Stripe deposit** - pay deposit to reserve, webhook handling, release on expiry.
 9. **Partner invite tools** - personal invite link, QR code (view + download), share sheet, basic invite activity.
 10. **Partner recommend / send deal** - recommend to linked investors; emailed personalised link to non-users, with attribution.
@@ -77,7 +77,7 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 - `slug` (str, unique) - drives `/s/{slug}`
 - `invite_code` (str, unique) - personal invite link / QR target
 - `property_type_tags` (list of str)
-- `outcodes` (list of str), `centre_lat` / `centre_lng` (float, nullable), `radius_km` (number, nullable), `uk_wide` (bool)
+- `locations` (jsonb list of `{code, radius_km}`: an outcode such as `M1`, optionally with a radius in km, or a postcode area such as `M`), `uk_wide` (bool). Radii use bundled outcode positions (`backend/app/data/outcodes.csv`)
 
 > Locked by feature 4: visibility matching uses these fields against Deal tags and location. Feature 19 narrows it further by the investor's requirements.
 
@@ -87,7 +87,7 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 - `photos` (list of URLs), `analysis_summary` (text) - current analysis
 - `status` (enum: `available` | `reserved` | `sold`; plus a "needs re-analysis" flag from feature 13)
 - `property_type_tags` (list of str)
-- `outcode` (str), `lat` / `lng` (float)
+- `outcode` (str); no coordinates
 - `source_reference` (str) - id in scout-api / sourcing side
 - `created_at`, `updated_at`
 
@@ -113,7 +113,7 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 
 - `investor_id` (fk User, unique) - only investors linked to a partner (via Attribution)
 - `property_type_tags` (list of str, from the property types list)
-- locations: `outcodes` (list of str) and a radius (`centre_lat` / `centre_lng` float, `radius_km` number, nullable), following PartnerProfile's shape
+- `locations`: the same entry list and matching rules as PartnerProfile (empty = any location)
 - Editable only by the investor's owning partner; read-only to the investor.
 - Visibility: an investor sees deals that match their partner's criteria **and** their own requirements. Operator-invited investors have no partner and no requirements, and still see all deals.
 

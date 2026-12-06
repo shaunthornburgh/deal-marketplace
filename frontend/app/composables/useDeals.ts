@@ -45,8 +45,6 @@ export interface Deal {
   status: DealStatus
   property_type_tags: PropertyType[]
   outcode: string
-  lat: number | null
-  lng: number | null
   source_reference: string | null
   photos: DealPhoto[]
   reservation: DealReservation | null
@@ -60,8 +58,6 @@ export interface DealInput {
   yield_pct: string
   property_type_tags: PropertyType[]
   outcode: string
-  lat: number | null
-  lng: number | null
   analysis_summary: string
   source_reference: string | null
 }
@@ -132,8 +128,6 @@ const FIELD_MESSAGES: Record<string, string> = {
   yield_pct: 'Enter a yield between 0 and 100 with up to 2 decimal places.',
   property_type_tags: 'Choose at least one property type.',
   outcode: 'Enter a UK outcode such as M1 or SW1A.',
-  lat: 'Enter latitude and longitude together, or leave both blank.',
-  lng: 'Enter latitude and longitude together, or leave both blank.',
   analysis_summary: 'Keep the summary under 10,000 characters.',
   source_reference: 'Keep the source reference under 100 characters.',
 }
@@ -142,13 +136,13 @@ interface ValidationIssue {
   loc: (string | number)[]
 }
 
-/** Map a FastAPI 422 body to form field messages. Model-level errors (the lat/lng pair) land on lat. */
+/** Map a FastAPI 422 body to form field messages. Model-level errors land on the form. */
 export function dealFieldErrors(error: unknown): Record<string, string> {
   const detail = error instanceof Object && 'data' in error ? (error as { data?: { detail?: unknown } }).data?.detail : undefined
   const errors: Record<string, string> = {}
   if (!Array.isArray(detail)) return { form: UNEXPECTED_ERROR }
   for (const issue of detail as ValidationIssue[]) {
-    const raw = String(issue.loc[1] ?? 'lat')
+    const raw = String(issue.loc[1] ?? 'form')
     const field = raw === 'price_pence' ? 'price' : raw
     errors[field] = FIELD_MESSAGES[field] ?? 'Check this value.'
   }

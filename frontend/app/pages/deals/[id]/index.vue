@@ -82,9 +82,7 @@ async function confirmDelete() {
 
         <div class="flex flex-col gap-4 lg:col-span-7">
           <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-muted tabular-nums">
-            <p>
-              {{ deal.outcode }}<template v-if="deal.lat !== null && deal.lng !== null"> · {{ deal.lat }}, {{ deal.lng }}</template>
-            </p>
+            <p>{{ deal.outcode }}</p>
             <p v-if="isOperator && deal.source_reference">Ref {{ deal.source_reference }}</p>
           </div>
 

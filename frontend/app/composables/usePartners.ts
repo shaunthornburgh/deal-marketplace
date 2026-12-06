@@ -24,13 +24,33 @@ export interface AccessRequestInput {
   phone: string
 }
 
+/** An outcode (M1) or postcode area (M); only an outcode can carry a radius (feature 19). */
+export interface LocationEntry {
+  code: string
+  radius_km: number | null
+}
+
 export interface PartnerCriteria {
   property_type_tags: string[]
-  outcodes: string[]
+  locations: LocationEntry[]
   uk_wide: boolean
-  centre_lat: number | null
-  centre_lng: number | null
-  radius_km: number | null
+}
+
+/** Investor requirements share the criteria shape, without UK-wide (feature 19). */
+export type InvestorRequirements = Omit<PartnerCriteria, 'uk_wide'>
+export type EditableCriteria = InvestorRequirements & { uk_wide?: boolean }
+
+export interface LinkedInvestor {
+  user_id: string
+  name: string
+  email: string
+  linked_at: string
+  requirements: InvestorRequirements
+}
+
+export interface MyRequirements {
+  partner_display_name: string
+  requirements: InvestorRequirements
 }
 
 export interface MyPartnerProfile extends PartnerProfile {
@@ -46,18 +66,14 @@ export interface PartnerRow {
   criteria: PartnerCriteria
 }
 
-export function describeTypes(criteria: PartnerCriteria): string {
-  return criteria.property_type_tags.length ? criteria.property_type_tags.map(propertyTypeLabel).join(', ') : 'All property types'
+export function describeTypes(criteria: EditableCriteria, empty = 'All property types'): string {
+  return criteria.property_type_tags.length ? criteria.property_type_tags.map(propertyTypeLabel).join(', ') : empty
 }
 
-export function describeLocation(criteria: PartnerCriteria): string {
+export function describeLocation(criteria: EditableCriteria, empty = 'Not set (all locations)'): string {
   if (criteria.uk_wide) return 'Anywhere in the UK'
-  const parts: string[] = []
-  if (criteria.outcodes.length) parts.push(criteria.outcodes.join(', '))
-  if (criteria.radius_km !== null) {
-    parts.push(`${criteria.radius_km} km around ${criteria.centre_lat}, ${criteria.centre_lng}`)
-  }
-  return parts.length ? parts.join(' or ') : 'Not set (all locations)'
+  if (!criteria.locations.length) return empty
+  return criteria.locations.map(entry => (entry.radius_km === null ? entry.code : `${entry.code} + ${entry.radius_km} km`)).join(', ')
 }
 
 export const REQUEST_BADGES = {
@@ -99,6 +115,10 @@ export function usePartners() {
     listPartners: () => api<PartnerRow[]>('/partners'),
     updateCriteria: (userId: string, body: Partial<PartnerCriteria>) =>
       api<PartnerRow>(`/partners/${encodeURIComponent(userId)}/criteria`, { method: 'PATCH', body }),
+    myInvestors: () => api<LinkedInvestor[]>('/me/investors'),
+    updateInvestorRequirements: (investorId: string, body: Partial<InvestorRequirements>) =>
+      api<LinkedInvestor>(`/me/investors/${encodeURIComponent(investorId)}/requirements`, { method: 'PATCH', body }),
+    myRequirements: () => api<MyRequirements>('/me/requirements'),
     updateSlug: (userId: string, slug: string) =>
       api<PartnerRow>(`/partners/${encodeURIComponent(userId)}`, { method: 'PATCH', body: { slug } }),
   }

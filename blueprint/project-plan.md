@@ -22,7 +22,7 @@ UK development and residential property deals (consented sites, permitted develo
 - Invite-only auth and user roles (operator, partner, investor)
 - Deal catalogue with filters; partners only see matching deals (property-type tags + geography)
 - Partner landing pages (`/s/{slug}`) with attribution cookies
-- Partner investor list: partners see their linked investors and edit each investor’s requirements (property types, locations/radius); requirements narrow what that investor sees, within the partner’s criteria
+- Partner investor list: partners see their linked investors and edit each investor’s requirements (property types, locations as outcodes or postcode areas, each outcode with an optional radius); requirements narrow what that investor sees, within the partner’s criteria
 - Partner invite tools (personal link, QR code, share) and recommend/send deal (to existing investors or new people via email)
 - Operator can share/sell any deal directly (2% fee)
 - 72-hour reservation lock with Stripe deposit; status machine (Available → Reserved → Sold/Released)
@@ -32,9 +32,9 @@ UK development and residential property deals (consented sites, permitted develo
 
 ## 4. Data - What are we storing?
 
-- Users (roles, invite status, partner profile: tags, geography/outcodes/radius/UK-wide flag, slug, invite link)
-- Deals (title, price, yield, photos, analysis summary, status, property-type tags, location/outcode/lat-lng, source reference)
-- Investor requirements (per partner-linked investor: property types, locations/outcodes, radius; editable by the owning partner, read-only to the investor)
+- Users (roles, invite status, partner profile: tags, geography as outcodes or postcode areas, each outcode with an optional radius/UK-wide flag, slug, invite link)
+- Deals (title, price, yield, photos, analysis summary, status, property-type tags, location/outcode, source reference)
+- Investor requirements (per partner-linked investor: property types, locations as outcodes or postcode areas, each outcode with an optional radius; editable by the owning partner, read-only to the investor)
 - Property types the app starts with: Consented Sites, Permitted Development, Short Leases, Residential Blocks
 - Reservations (deal, investor, deposit status, 72h expiry, Stripe payment intent)
 - Attributions (partner ↔ investor, partner ↔ deal sale)

@@ -1,28 +1,19 @@
 import logging
-import math
 import re
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Deal, InvestorAttribution, PartnerProfile, Role, User
-from app.schemas import PartnerCriteria
+from app.geo import distance_km
+from app.models import Deal, InvestorAttribution, InvestorRequirements, PartnerProfile, Role, User
+from app.schemas import Location, PartnerCriteria
 
 logger = logging.getLogger(__name__)
 
-EARTH_RADIUS_KM = 6371.0088
 OUTCODE_AREA_RE = re.compile(r"^[A-Z]+")
 
 # An investor whose partner has no profile sees nothing rather than everything (fail closed).
-NO_DEALS = PartnerCriteria(uk_wide=False, outcodes=["!"])
-
-
-def distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
-    phi1, phi2 = math.radians(lat1), math.radians(lat2)
-    d_phi = math.radians(lat2 - lat1)
-    d_lambda = math.radians(lng2 - lng1)
-    a = math.sin(d_phi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(d_lambda / 2) ** 2
-    return 2 * EARTH_RADIUS_KM * math.asin(math.sqrt(a))
+NO_DEALS = PartnerCriteria(uk_wide=False, locations=[Location(code="!")])
 
 
 def outcode_entry_matches(entry: str, outcode: str) -> bool:
@@ -33,23 +24,32 @@ def outcode_entry_matches(entry: str, outcode: str) -> bool:
     return entry == outcode
 
 
+def location_matches(location: Location, outcode: str) -> bool:
+    """Area and exact matching as before, or within the entry's radius of the deal's outcode."""
+    if outcode_entry_matches(location.code, outcode):
+        return True
+    if location.radius_km is None:
+        return False
+    distance = distance_km(location.code, outcode)
+    return distance is not None and distance <= location.radius_km
+
+
 def deal_matches(criteria: PartnerCriteria, deal: Deal) -> bool:
     if criteria.property_type_tags and not set(criteria.property_type_tags) & set(deal.property_type_tags):
         return False
-    geography_set = criteria.uk_wide or bool(criteria.outcodes) or criteria.has_radius
-    if not geography_set or criteria.uk_wide:
+    # No locations, or UK-wide, matches every location.
+    if criteria.uk_wide or not criteria.locations:
         return True
-    if any(outcode_entry_matches(entry, deal.outcode) for entry in criteria.outcodes):
-        return True
-    if criteria.has_radius and deal.lat is not None and deal.lng is not None:
-        assert criteria.centre_lat is not None and criteria.centre_lng is not None
-        assert criteria.radius_km is not None
-        return distance_km(criteria.centre_lat, criteria.centre_lng, deal.lat, deal.lng) <= criteria.radius_km
-    return False
+    return any(location_matches(entry, deal.outcode) for entry in criteria.locations)
 
 
-async def viewer_criteria(db: AsyncSession, user: User) -> PartnerCriteria | None:
-    """The criteria limiting what `user` may see, or None for unrestricted."""
+def deal_visible(criteria: list[PartnerCriteria], deal: Deal) -> bool:
+    """A deal is visible only when it matches every entry (partner criteria and investor requirements)."""
+    return all(deal_matches(entry, deal) for entry in criteria)
+
+
+async def viewer_criteria(db: AsyncSession, user: User) -> list[PartnerCriteria] | None:
+    """The criteria limiting what `user` may see, all of which must match, or None for unrestricted."""
     if user.role == Role.operator:
         return None
     if user.role == Role.partner:
@@ -63,5 +63,17 @@ async def viewer_criteria(db: AsyncSession, user: User) -> PartnerCriteria | Non
     profile = await db.get(PartnerProfile, partner_id)
     if profile is None:
         logger.warning("Partner %s has no profile; showing no deals to %s", partner_id, user.id)
-        return NO_DEALS
-    return PartnerCriteria.model_validate(profile)
+        return [NO_DEALS]
+    criteria = [PartnerCriteria.model_validate(profile)]
+    if user.role == Role.investor:
+        # Requirements can only narrow: they are an extra entry that must also match.
+        requirements = await db.get(InvestorRequirements, user.id)
+        if requirements is not None:
+            criteria.append(
+                PartnerCriteria(
+                    property_type_tags=requirements.property_type_tags,
+                    locations=requirements.locations,
+                    uk_wide=False,
+                )
+            )
+    return criteria

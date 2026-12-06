@@ -10,7 +10,6 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     Enum,
-    Float,
     ForeignKey,
     Index,
     Numeric,
@@ -19,7 +18,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -106,7 +105,6 @@ class Deal(Base):
         CheckConstraint("price_pence >= 1", name="ck_deals_price_positive"),
         CheckConstraint("yield_pct >= 0 AND yield_pct <= 100", name="ck_deals_yield_range"),
         CheckConstraint("cardinality(property_type_tags) > 0", name="ck_deals_tags_not_empty"),
-        CheckConstraint("(lat IS NULL) = (lng IS NULL)", name="ck_deals_lat_lng_pair"),
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
@@ -119,8 +117,6 @@ class Deal(Base):
     )
     property_type_tags: Mapped[list[str]] = mapped_column(ARRAY(String(32)))
     outcode: Mapped[str] = mapped_column(String(4), index=True)
-    lat: Mapped[float | None] = mapped_column(Float)
-    lng: Mapped[float | None] = mapped_column(Float)
     source_reference: Mapped[str | None] = mapped_column(String(100))
     created_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = _created_at()
@@ -152,13 +148,6 @@ class DealPhoto(Base):
 
 class PartnerProfile(Base):
     __tablename__ = "partner_profiles"
-    __table_args__ = (
-        CheckConstraint(
-            "(centre_lat IS NULL AND centre_lng IS NULL AND radius_km IS NULL)"
-            " OR (centre_lat IS NOT NULL AND centre_lng IS NOT NULL AND radius_km IS NOT NULL)",
-            name="ck_partner_profiles_radius_all_or_none",
-        ),
-    )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
@@ -167,11 +156,9 @@ class PartnerProfile(Base):
     display_name: Mapped[str] = mapped_column(String(100))
     bio: Mapped[str] = mapped_column(Text, server_default="")
     property_type_tags: Mapped[list[str]] = mapped_column(ARRAY(String(32)), server_default="{}")
-    outcodes: Mapped[list[str]] = mapped_column(ARRAY(String(4)), server_default="{}")
+    # Location entries: [{"code": "M1", "radius_km": 10.0 | null}, ...] (feature 19).
+    locations: Mapped[list[dict]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     uk_wide: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
-    centre_lat: Mapped[float | None] = mapped_column(Float)
-    centre_lng: Mapped[float | None] = mapped_column(Float)
-    radius_km: Mapped[float | None] = mapped_column(Float)
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = _created_at()
 
@@ -222,6 +209,22 @@ class InvestorAttribution(Base):
     partner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
     source: Mapped[AttributionSource] = mapped_column(Enum(AttributionSource, name="attribution_source"))
     created_at: Mapped[datetime] = _created_at()
+
+
+class InvestorRequirements(Base):
+    """What a partner-linked investor wants (feature 19). No row means no requirements.
+
+    The owning partner is not stored: it is always read from investor_attributions.
+    """
+
+    __tablename__ = "investor_requirements"
+
+    investor_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    property_type_tags: Mapped[list[str]] = mapped_column(ARRAY(String(32)), server_default="{}")
+    locations: Mapped[list[dict]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    updated_at: Mapped[datetime] = _created_at()
 
 
 class ReservationStatus(str, enum.Enum):

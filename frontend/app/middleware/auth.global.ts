@@ -17,4 +17,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (isDealAdmin && user.role !== 'operator') return navigateTo('/deals')
   if (to.path === '/profile' && user.role !== 'partner') return navigateTo('/')
   if (to.path === '/partners' && user.role !== 'operator') return navigateTo('/')
+  if (to.path === '/investors' && user.role !== 'partner') return navigateTo('/')
+  if (to.path === '/requirements' && user.role !== 'investor') return navigateTo('/')
 })

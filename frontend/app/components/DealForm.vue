@@ -2,7 +2,7 @@
 import { PROPERTY_TYPE_ITEMS, type Deal, type DealInput, type PropertyType } from '~/composables/useDeals'
 
 export type DealFieldErrors = Partial<Record<FormField | 'form', string>>
-type FormField = 'title' | 'price' | 'yield_pct' | 'property_type_tags' | 'outcode' | 'lat' | 'lng' | 'analysis_summary' | 'source_reference'
+type FormField = 'title' | 'price' | 'yield_pct' | 'property_type_tags' | 'outcode' | 'analysis_summary' | 'source_reference'
 
 const props = defineProps<{
   initial?: Deal | null
@@ -19,8 +19,6 @@ const form = reactive({
   yield_pct: props.initial?.yield_pct ?? '',
   property_type_tags: [...(props.initial?.property_type_tags ?? [])] as PropertyType[],
   outcode: props.initial?.outcode ?? '',
-  lat: props.initial?.lat?.toString() ?? '',
-  lng: props.initial?.lng?.toString() ?? '',
   analysis_summary: props.initial?.analysis_summary ?? '',
   source_reference: props.initial?.source_reference ?? '',
 })
@@ -30,10 +28,6 @@ function text(value: string | number | null | undefined): string {
   return String(value ?? '').trim()
 }
 
-function optionalNumber(value: string | number): number | null {
-  return text(value) === '' ? null : Number(value)
-}
-
 function submit() {
   emit('submit', {
     title: form.title,
@@ -41,8 +35,6 @@ function submit() {
     yield_pct: text(form.yield_pct),
     property_type_tags: form.property_type_tags,
     outcode: form.outcode,
-    lat: optionalNumber(form.lat),
-    lng: optionalNumber(form.lng),
     analysis_summary: form.analysis_summary,
     source_reference: text(form.source_reference) || null,
   })
@@ -86,14 +78,6 @@ function submit() {
       <div class="grid gap-5 sm:grid-cols-3">
         <UFormField label="Outcode" name="outcode" :error="errors.outcode || undefined">
           <UInput v-model="form.outcode" type="text" :maxlength="4" required placeholder="e.g. M1" class="w-full" :ui="{ base: 'uppercase' }" />
-          <template #error="{ error: message }"><span v-if="message" role="alert">{{ message }}</span></template>
-        </UFormField>
-        <UFormField label="Latitude (optional)" name="lat" :error="errors.lat || undefined">
-          <UInput v-model="form.lat" type="number" step="any" class="w-full" />
-          <template #error="{ error: message }"><span v-if="message" role="alert">{{ message }}</span></template>
-        </UFormField>
-        <UFormField label="Longitude (optional)" name="lng" :error="errors.lng || undefined">
-          <UInput v-model="form.lng" type="number" step="any" class="w-full" />
           <template #error="{ error: message }"><span v-if="message" role="alert">{{ message }}</span></template>
         </UFormField>
       </div>

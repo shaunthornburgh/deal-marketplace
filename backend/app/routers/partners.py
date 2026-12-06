@@ -1,27 +1,34 @@
 import uuid
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import exists, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.deps import require_roles
-from app.models import PartnerProfile, Role, User
+from app.models import InvestorAttribution, InvestorRequirements, PartnerProfile, Role, User
 from app.schemas import (
-    RADIUS_FIELDS,
+    InvestorRequirementsPatch,
+    LinkedInvestorOut,
+    MyRequirementsOut,
     MyPartnerProfileOut,
     PartnerCriteria,
     PartnerCriteriaPatch,
     PartnerProfilePatch,
     PartnerRow,
     PartnerSlugPatch,
+    patch_values,
 )
+from app.schemas import InvestorRequirements as InvestorRequirementsOut
 
 router = APIRouter(tags=["partners"])
 
 partner_only = require_roles(Role.partner)
 operator_only = require_roles(Role.operator)
+investor_only = require_roles(Role.investor)
 
 
 def _row(profile: PartnerProfile) -> PartnerRow:
@@ -119,11 +126,95 @@ async def update_partner_criteria(
     profile = await db.get(PartnerProfile, user_id)
     if profile is None:
         raise HTTPException(status_code=404, detail="partner_not_found")
-    # The patch validator already requires the centre and radius fields to arrive together.
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    for field, value in patch_values(payload).items():
         setattr(profile, field, value)
-    assert len({getattr(profile, name) is None for name in RADIUS_FIELDS}) == 1
     profile.updated_at = func.now()
     await db.commit()
     await db.refresh(profile)
     return _row(profile)
+
+
+def _requirements(row: InvestorRequirements | None) -> InvestorRequirementsOut:
+    return InvestorRequirementsOut.model_validate(row) if row is not None else InvestorRequirementsOut()
+
+
+def _linked_investors(partner_id: uuid.UUID):
+    """Investors attributed to the partner, with their requirements row when one exists."""
+    return (
+        select(User, InvestorAttribution.created_at, InvestorRequirements)
+        .join(InvestorAttribution, InvestorAttribution.investor_id == User.id)
+        .outerjoin(InvestorRequirements, InvestorRequirements.investor_id == User.id)
+        .where(InvestorAttribution.partner_id == partner_id)
+    )
+
+
+def _linked_out(investor: User, linked_at: datetime, row: InvestorRequirements | None) -> LinkedInvestorOut:
+    return LinkedInvestorOut(
+        user_id=investor.id,
+        name=investor.name,
+        email=investor.email,
+        linked_at=linked_at,
+        requirements=_requirements(row),
+    )
+
+
+@router.get("/me/investors", response_model=list[LinkedInvestorOut])
+async def list_my_investors(
+    partner: User = Depends(partner_only),
+    db: AsyncSession = Depends(get_session),
+) -> list[LinkedInvestorOut]:
+    rows = await db.execute(_linked_investors(partner.id).order_by(func.lower(User.name), User.id))
+    return [_linked_out(*row) for row in rows]
+
+
+@router.patch("/me/investors/{investor_id}/requirements", response_model=LinkedInvestorOut)
+async def update_investor_requirements(
+    investor_id: uuid.UUID,
+    payload: InvestorRequirementsPatch,
+    partner: User = Depends(partner_only),
+    db: AsyncSession = Depends(get_session),
+) -> LinkedInvestorOut:
+    partner_id = partner.id  # read before commit expires the session's objects
+    # Ownership comes from the attribution, never the client. Unknown ids and other
+    # partners' investors get the same 404 so neither is revealed.
+    linked = await db.scalar(
+        select(InvestorAttribution.investor_id).where(
+            InvestorAttribution.investor_id == investor_id,
+            InvestorAttribution.partner_id == partner_id,
+        )
+    )
+    if linked is None:
+        raise HTTPException(status_code=404, detail="investor_not_found")
+    # Atomic first save: concurrent PATCHes cannot both insert.
+    await db.execute(insert(InvestorRequirements).values(investor_id=investor_id).on_conflict_do_nothing())
+    row = await db.get(InvestorRequirements, investor_id, with_for_update=True)
+    assert row is not None
+    for field, value in patch_values(payload).items():
+        setattr(row, field, value)
+    row.updated_at = func.now()
+    await db.commit()
+    investor, linked_at, saved = (
+        await db.execute(_linked_investors(partner_id).where(User.id == investor_id))
+    ).one()
+    return _linked_out(investor, linked_at, saved)
+
+
+@router.get("/me/requirements", response_model=MyRequirementsOut)
+async def get_my_requirements(
+    investor: User = Depends(investor_only),
+    db: AsyncSession = Depends(get_session),
+) -> MyRequirementsOut:
+    found = (
+        await db.execute(
+            select(PartnerProfile.display_name, InvestorRequirements)
+            .select_from(InvestorAttribution)
+            .join(PartnerProfile, PartnerProfile.user_id == InvestorAttribution.partner_id)
+            .outerjoin(InvestorRequirements, InvestorRequirements.investor_id == InvestorAttribution.investor_id)
+            .where(InvestorAttribution.investor_id == investor.id)
+        )
+    ).one_or_none()
+    if found is None:
+        # Operator-invited investors have no partner (a partner without a profile is treated the same).
+        raise HTTPException(status_code=404, detail="no_partner")
+    display_name, row = found
+    return MyRequirementsOut(partner_display_name=display_name, requirements=_requirements(row))

@@ -1,5 +1,6 @@
 import re
 import uuid
+from collections import Counter
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal, Self
@@ -15,6 +16,7 @@ from pydantic import (
 )
 
 from app.deals import PROPERTY_TYPES
+from app.geo import position
 from app.models import AccessRequestStatus, DealStatus, ReservationStatus, Role
 from app.partners import is_valid_phone, is_valid_slug
 
@@ -105,8 +107,6 @@ PricePence = Annotated[int, Field(ge=1)]
 YieldPct = Annotated[Decimal, Field(ge=0, le=100, max_digits=5, decimal_places=2)]
 Tags = Annotated[list[str], AfterValidator(_normalise_tags)]
 Outcode = Annotated[str, BeforeValidator(_normalise_outcode), AfterValidator(_check_outcode)]
-Lat = Annotated[float, Field(ge=-90, le=90)]
-Lng = Annotated[float, Field(ge=-180, le=180)]
 Summary = Annotated[str, Field(max_length=10_000)]
 SourceRef = Annotated[
     Annotated[str, StringConstraints(max_length=100)] | None, BeforeValidator(_blank_to_none)
@@ -119,18 +119,10 @@ class DealIn(BaseModel):
     yield_pct: YieldPct
     property_type_tags: Tags
     outcode: Outcode
-    lat: Lat | None = None
-    lng: Lng | None = None
     analysis_summary: Summary = ""
     source_reference: SourceRef = None
 
     model_config = {"extra": "forbid"}
-
-    @model_validator(mode="after")
-    def _lat_lng_pair(self) -> Self:
-        if (self.lat is None) != (self.lng is None):
-            raise ValueError("lat and lng must be given together")
-        return self
 
 
 class DealPatch(BaseModel):
@@ -139,8 +131,6 @@ class DealPatch(BaseModel):
     yield_pct: YieldPct | None = None
     property_type_tags: Tags | None = None
     outcode: Outcode | None = None
-    lat: Lat | None = None
-    lng: Lng | None = None
     analysis_summary: Summary | None = None
     source_reference: SourceRef = None
 
@@ -149,8 +139,6 @@ class DealPatch(BaseModel):
     @model_validator(mode="after")
     def _check(self) -> Self:
         sent = self.model_fields_set
-        if ("lat" in sent) != ("lng" in sent) or (self.lat is None) != (self.lng is None):
-            raise ValueError("lat and lng must be given together")
         required = {"title", "price_pence", "yield_pct", "property_type_tags", "outcode", "analysis_summary"}
         nulled = [name for name in required & sent if getattr(self, name) is None]
         if nulled:
@@ -195,8 +183,6 @@ class DealOut(BaseModel):
     status: DealStatus
     property_type_tags: list[str]
     outcode: str
-    lat: float | None
-    lng: float | None
     source_reference: str | None
     photos: list[DealPhotoOut]
     reservation: DealReservationOut | None
@@ -306,7 +292,8 @@ class PartnerSlugPatch(BaseModel):
 
 
 OUTCODE_ENTRY_RE = re.compile(r"^[A-Z]{1,2}([0-9][0-9A-Z]?)?$")
-MAX_OUTCODE_ENTRIES = 50
+MAX_LOCATION_ENTRIES = 50
+RadiusKm = Annotated[float, Field(gt=0, le=1000)]
 
 
 def _normalise_criteria_tags(value: list[str]) -> list[str]:
@@ -316,62 +303,124 @@ def _normalise_criteria_tags(value: list[str]) -> list[str]:
     return [tag for tag in PROPERTY_TYPES if tag in value]
 
 
-def _normalise_outcode_entries(value: list[str]) -> list[str]:
-    entries: list[str] = []
-    for raw in value:
-        entry = raw.strip().upper()
-        if not OUTCODE_ENTRY_RE.fullmatch(entry):
-            raise ValueError(f"'{raw}' is not an outcode or postcode area such as M, SW or M1")
-        if entry not in entries:
-            entries.append(entry)
-    if len(entries) > MAX_OUTCODE_ENTRIES:
-        raise ValueError(f"at most {MAX_OUTCODE_ENTRIES} outcodes")
-    return entries
+def _normalise_location_code(raw: str) -> str:
+    code = raw.strip().upper()
+    if not OUTCODE_ENTRY_RE.fullmatch(code):
+        raise ValueError(f"'{raw}' is not an outcode or postcode area such as M, SW or M1")
+    return code
 
 
-CriteriaTags = Annotated[list[str], AfterValidator(_normalise_criteria_tags)]
-OutcodeEntries = Annotated[list[str], AfterValidator(_normalise_outcode_entries)]
-RadiusKm = Annotated[float, Field(gt=0, le=1000)]
-RADIUS_FIELDS = ("centre_lat", "centre_lng", "radius_km")
+class Location(BaseModel):
+    """A stored location entry: an outcode (M1) or postcode area (M), with an optional radius around an outcode."""
 
-
-class PartnerCriteria(BaseModel):
-    property_type_tags: list[str] = []
-    outcodes: list[str] = []
-    uk_wide: bool = False
-    centre_lat: float | None = None
-    centre_lng: float | None = None
+    code: str
     radius_km: float | None = None
 
-    model_config = {"from_attributes": True}
 
-    @property
-    def has_radius(self) -> bool:
-        return self.radius_km is not None and self.centre_lat is not None and self.centre_lng is not None
-
-
-class PartnerCriteriaPatch(BaseModel):
-    property_type_tags: CriteriaTags | None = None
-    outcodes: OutcodeEntries | None = None
-    uk_wide: bool | None = None
-    centre_lat: Lat | None = None
-    centre_lng: Lng | None = None
+class LocationIn(BaseModel):
+    code: Annotated[str, AfterValidator(_normalise_location_code)]
     radius_km: RadiusKm | None = None
 
     model_config = {"extra": "forbid"}
 
     @model_validator(mode="after")
-    def _check(self) -> Self:
-        sent = self.model_fields_set
-        nulled = [name for name in ("property_type_tags", "outcodes", "uk_wide") if name in sent and getattr(self, name) is None]
-        if nulled:
-            raise ValueError(f"cannot be null: {', '.join(nulled)}")
-        radius_sent = [name for name in RADIUS_FIELDS if name in sent]
-        if radius_sent and len(radius_sent) != len(RADIUS_FIELDS):
-            raise ValueError("centre_lat, centre_lng and radius_km must be sent together")
-        if radius_sent and len({getattr(self, name) is None for name in RADIUS_FIELDS}) != 1:
-            raise ValueError("centre_lat, centre_lng and radius_km must all be set or all be null")
+    def _radius_needs_known_outcode(self) -> Self:
+        if self.radius_km is not None:
+            if self.code.isalpha():
+                raise ValueError(f"a radius cannot be set on the postcode area {self.code}")
+            if position(self.code) is None:
+                raise ValueError(f"no position is known for {self.code}, so it cannot have a radius")
         return self
+
+
+def _reject_long_location_lists(value: object) -> object:
+    # Runs before each entry is validated, so an oversized list is rejected cheaply (F-20).
+    if isinstance(value, list) and len(value) > MAX_LOCATION_ENTRIES:
+        raise ValueError(f"at most {MAX_LOCATION_ENTRIES} locations")
+    return value
+
+
+def _check_locations(value: list[LocationIn]) -> list[LocationIn]:
+    counts = Counter(entry.code for entry in value)
+    duplicates = sorted(code for code, count in counts.items() if count > 1)
+    if duplicates:
+        raise ValueError(f"listed more than once: {', '.join(duplicates)}")
+    return value
+
+
+CriteriaTags = Annotated[list[str], AfterValidator(_normalise_criteria_tags)]
+LocationEntries = Annotated[
+    list[LocationIn], BeforeValidator(_reject_long_location_lists), AfterValidator(_check_locations)
+]
+
+
+class PartnerCriteria(BaseModel):
+    property_type_tags: list[str] = []
+    locations: list[Location] = []
+    uk_wide: bool = False
+
+    model_config = {"from_attributes": True}
+
+
+class PartnerCriteriaPatch(BaseModel):
+    property_type_tags: CriteriaTags | None = None
+    locations: LocationEntries | None = None
+    uk_wide: bool | None = None
+
+    model_config = {"extra": "forbid"}
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        _check_criteria_patch(self, ("property_type_tags", "locations", "uk_wide"))
+        return self
+
+
+class InvestorRequirements(BaseModel):
+    property_type_tags: list[str] = []
+    locations: list[Location] = []
+
+    model_config = {"from_attributes": True}
+
+
+class InvestorRequirementsPatch(BaseModel):
+    property_type_tags: CriteriaTags | None = None
+    locations: LocationEntries | None = None
+
+    model_config = {"extra": "forbid"}
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        _check_criteria_patch(self, ("property_type_tags", "locations"))
+        return self
+
+
+def _check_criteria_patch(patch: BaseModel, not_nullable: tuple[str, ...]) -> None:
+    """Shared rule for criteria and requirements patches: fields that are sent cannot be null."""
+    sent = patch.model_fields_set
+    nulled = [name for name in not_nullable if name in sent and getattr(patch, name) is None]
+    if nulled:
+        raise ValueError(f"cannot be null: {', '.join(nulled)}")
+
+
+def patch_values(patch: BaseModel) -> dict:
+    """The sent fields of a criteria or requirements patch, with location entries stored in full."""
+    values = patch.model_dump(exclude_unset=True)
+    if "locations" in values:
+        values["locations"] = [entry.model_dump() for entry in getattr(patch, "locations")]
+    return values
+
+
+class LinkedInvestorOut(BaseModel):
+    user_id: uuid.UUID
+    name: str
+    email: str
+    linked_at: datetime
+    requirements: InvestorRequirements
+
+
+class MyRequirementsOut(BaseModel):
+    partner_display_name: str
+    requirements: InvestorRequirements
 
 
 PartnerRow.model_rebuild()

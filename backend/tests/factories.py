@@ -10,6 +10,7 @@ from app.models import (
     AttributionSource,
     Deal,
     InvestorAttribution,
+    InvestorRequirements,
     PartnerProfile,
     Role,
     Session,
@@ -38,8 +39,6 @@ async def make_deal(
     title: str = "Test deal",
     tags: list[str] | None = None,
     outcode: str = "M1",
-    lat: float | None = None,
-    lng: float | None = None,
     source_reference: str | None = "SRC-1",
 ) -> Deal:
     deal = Deal(
@@ -48,8 +47,6 @@ async def make_deal(
         yield_pct=Decimal("6.50"),
         property_type_tags=tags or ["consented-sites"],
         outcode=outcode,
-        lat=lat,
-        lng=lng,
         source_reference=source_reference,
         created_by_id=operator.id,
     )
@@ -70,6 +67,11 @@ async def set_criteria(db: AsyncSession, partner: User, **fields: object) -> Non
     assert profile is not None
     for name, value in fields.items():
         setattr(profile, name, value)
+    await db.commit()
+
+
+async def set_requirements(db: AsyncSession, investor: User, **fields: object) -> None:
+    db.add(InvestorRequirements(investor_id=investor.id, **fields))
     await db.commit()
 
 
