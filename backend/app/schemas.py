@@ -17,7 +17,7 @@ from pydantic import (
 
 from app.deals import PROPERTY_TYPES
 from app.geo import position
-from app.models import AccessRequestStatus, DealStatus, ReservationStatus, Role
+from app.models import AccessRequestStatus, DealStatus, InviteChannel, ReservationStatus, Role
 from app.partners import is_valid_phone, is_valid_slug
 
 NormalizedEmail = Annotated[EmailStr, AfterValidator(lambda v: v.strip().lower())]
@@ -249,6 +249,7 @@ class AccessRequestIn(BaseModel):
     name: Name
     email: NormalizedEmail
     phone: Phone
+    channel: InviteChannel = InviteChannel.direct
 
     model_config = {"extra": "forbid"}
 
@@ -428,3 +429,23 @@ class MyRequirementsOut(BaseModel):
 
 PartnerRow.model_rebuild()
 MyPartnerProfileOut.model_rebuild()
+
+
+class InviteLinkOut(BaseModel):
+    url: str
+
+
+class WindowCount(BaseModel):
+    last_30_days: int
+    all_time: int
+
+
+class ChannelActivity(BaseModel):
+    channel: InviteChannel
+    visits: WindowCount
+    requests: WindowCount
+    joined: WindowCount
+
+
+class InviteActivityOut(BaseModel):
+    channels: list[ChannelActivity]

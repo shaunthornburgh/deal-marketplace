@@ -22,6 +22,28 @@ export interface AccessRequestInput {
   name: string
   email: string
   phone: string
+  channel?: InviteChannel
+}
+
+/** How a visitor reached a partner's landing page (feature 9). */
+export type InviteChannel = 'link' | 'qr' | 'share' | 'direct'
+const TRACKED_VIAS: readonly string[] = ['link', 'qr', 'share']
+
+/** The channel a landing link was tagged with; anything else counts as direct. */
+export function channelFromVia(via: unknown): InviteChannel {
+  return typeof via === 'string' && TRACKED_VIAS.includes(via) ? (via as InviteChannel) : 'direct'
+}
+
+export interface WindowCount {
+  last_30_days: number
+  all_time: number
+}
+
+export interface ChannelActivity {
+  channel: InviteChannel
+  visits: WindowCount
+  requests: WindowCount
+  joined: WindowCount
 }
 
 /** An outcode (M1) or postcode area (M); only an outcode can carry a radius (feature 19). */
@@ -100,16 +122,22 @@ export function landingUrl(slug: string): string {
 
 export function usePartners() {
   const api = useApi()
+  const { apiBase } = useRuntimeConfig().public
   const slugPath = (slug: string) => encodeURIComponent(slug)
 
   return {
-    landing: (slug: string) => api<PartnerProfile>(`/landing/${slugPath(slug)}`),
+    landing: (slug: string, via?: string) =>
+      api<PartnerProfile>(`/landing/${slugPath(slug)}`, { query: via ? { via } : {} }),
     requestAccess: (slug: string, body: AccessRequestInput) =>
       api<{ detail: string }>(`/landing/${slugPath(slug)}/access-requests`, { method: 'POST', body }),
     listRequests: () => api<AccessRequest[]>('/access-requests'),
     approve: <T>(id: string) => api<T>(`/access-requests/${encodeURIComponent(id)}/approve`, { method: 'POST' }),
     dismiss: (id: string) => api<AccessRequest>(`/access-requests/${encodeURIComponent(id)}/dismiss`, { method: 'POST' }),
     myProfile: () => api<MyPartnerProfile>('/me/partner-profile'),
+    inviteLink: () => api<{ url: string }>('/me/invite-link'),
+    inviteActivity: () => api<{ channels: ChannelActivity[] }>('/me/invite-activity'),
+    inviteQrSrc: `${apiBase}/me/invite-qr.svg`,
+    inviteQrDownload: `${apiBase}/me/invite-qr.png`,
     updateMyProfile: (body: Partial<Pick<PartnerProfile, 'display_name' | 'bio'>>) =>
       api<MyPartnerProfile>('/me/partner-profile', { method: 'PATCH', body }),
     listPartners: () => api<PartnerRow[]>('/partners'),

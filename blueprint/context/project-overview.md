@@ -74,8 +74,7 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 ### PartnerProfile
 
 - `user_id` (fk User, unique)
-- `slug` (str, unique) - drives `/s/{slug}`
-- `invite_code` (str, unique) - personal invite link / QR target
+- `slug` (str, unique) - drives `/s/{slug}`; the personal invite link and QR target is `/s/{slug}?via=<channel>`
 - `property_type_tags` (list of str)
 - `locations` (jsonb list of `{code, radius_km}`: an outcode such as `M1`, optionally with a radius in km, or a postcode area such as `M`), `uk_wide` (bool). Radii use bundled outcode positions (`backend/app/data/outcodes.csv`)
 
@@ -122,10 +121,16 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 
 > TODO: exact fields and the meaning of empty requirements are confirmed in `/feature 19` (see Open questions).
 
+### LandingVisit (feature 9)
+
+- `partner_id` (fk User), `channel` (enum `invite_channel`: `link` | `qr` | `share` | `direct`), `created_at`
+- One row per first-touch anonymous visit to `/s/{slug}`; `AccessRequest.channel` (same enum, nullable = direct) records the channel of each request.
+- Together they feed the partner's invite funnel (visits, requests, joined) by channel.
+
 ### InviteActivity / Recommendation
 
 - `partner_id` (fk User), `deal_id` (fk Deal, nullable), `recipient_user_id` (fk User, nullable) or `recipient_email` (str)
-- `kind` (invite link | QR | share | recommend | send), `created_at`
+- `kind` (recommend | send), `created_at` - feature 10; invite link, QR and share activity lives in `landing_visits`
 
 ### FeeRecord
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { validationFields, type PartnerProfile } from '~/composables/usePartners'
+import { channelFromVia, validationFields, type PartnerProfile } from '~/composables/usePartners'
 
 definePageMeta({ layout: 'public' })
 
@@ -13,6 +13,9 @@ const route = useRoute()
 const { user } = useAuth()
 const { landing, requestAccess } = usePartners()
 const slug = String(route.params.slug)
+// The channel the link was tagged with (?via=link|qr|share); sent with the visit and any request.
+const via = typeof route.query.via === 'string' ? route.query.via : undefined
+const channel = channelFromVia(via)
 
 const profile = ref<PartnerProfile | null>(null)
 const state = ref<'loading' | 'ready' | 'not-found' | 'error'>('loading')
@@ -23,7 +26,7 @@ const status = ref('')
 
 onMounted(async () => {
   try {
-    profile.value = await landing(slug)
+    profile.value = await landing(slug, via)
     state.value = 'ready'
   } catch (err) {
     state.value = errorStatus(err) === 404 ? 'not-found' : 'error'
@@ -36,7 +39,7 @@ async function submit() {
   errors.value = {}
   status.value = ''
   try {
-    await requestAccess(slug, { ...form })
+    await requestAccess(slug, { ...form, channel })
     status.value = `Thanks, ${profile.value.display_name} will be in touch.`
     Object.assign(form, { name: '', email: '', phone: '' })
   } catch (err) {

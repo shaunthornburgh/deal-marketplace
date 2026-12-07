@@ -87,6 +87,8 @@ function formatDate(value: string) {
   <main class="mx-auto max-w-6xl px-4 py-8">
     <h1 class="text-2xl font-semibold text-highlighted">Invites</h1>
 
+    <InviteTools v-if="isPartner" />
+
     <UCard class="mt-6">
       <form class="space-y-4" novalidate @submit.prevent="send">
         <UFormField label="Email" name="email" :error="formError || undefined">

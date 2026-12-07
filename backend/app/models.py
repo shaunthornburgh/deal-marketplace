@@ -165,6 +165,30 @@ class PartnerProfile(Base):
     user: Mapped[User] = relationship(lazy="joined")
 
 
+class InviteChannel(str, enum.Enum):
+    """How a visitor reached a partner's landing page (feature 9). `direct` covers no or unknown `via`."""
+
+    link = "link"
+    qr = "qr"
+    share = "share"
+    direct = "direct"
+
+
+invite_channel_enum = Enum(InviteChannel, name="invite_channel")
+
+
+class LandingVisit(Base):
+    """A first visit to a partner's landing page from a new anonymous browser. No personal data."""
+
+    __tablename__ = "landing_visits"
+    __table_args__ = (Index("ix_landing_visits_partner_created", "partner_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    partner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    channel: Mapped[InviteChannel] = mapped_column(invite_channel_enum)
+    created_at: Mapped[datetime] = _created_at()
+
+
 class AccessRequestStatus(str, enum.Enum):
     pending = "pending"
     approved = "approved"
@@ -188,6 +212,8 @@ class AccessRequest(Base):
     name: Mapped[str] = mapped_column(String(100))
     email: Mapped[str] = mapped_column(String(320))
     phone: Mapped[str] = mapped_column(String(20))
+    # Null for requests made before channels were tracked; reported as `direct`.
+    channel: Mapped[InviteChannel | None] = mapped_column(invite_channel_enum)
     status: Mapped[AccessRequestStatus] = mapped_column(
         Enum(AccessRequestStatus, name="access_request_status"),
         server_default=AccessRequestStatus.pending.value,

@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Response
 from sqlalchemy import exists, select, text
 from sqlalchemy.dialects.postgresql import Insert, insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.db import get_session
 from app.deps import get_optional_user
-from app.models import AccessRequest, PartnerProfile, User
+from app.models import AccessRequest, InviteChannel, LandingVisit, PartnerProfile, User
 from app.schemas import AccessRequestIn, LandingOut
 from app.security import REF_COOKIE, REF_COOKIE_TTL
 
@@ -24,6 +24,14 @@ async def _profile_or_404(db: AsyncSession, slug: str) -> PartnerProfile:
     return profile
 
 
+TRACKED_VIAS = {InviteChannel.link.value, InviteChannel.qr.value, InviteChannel.share.value}
+
+
+def channel_from_via(value: str | None) -> InviteChannel:
+    """The channel a public link was tagged with. Never raises: a mistyped `via` still loads."""
+    return InviteChannel(value) if value in TRACKED_VIAS else InviteChannel.direct
+
+
 def access_request_insert(partner_id: uuid.UUID, payload: AccessRequestIn) -> Insert:
     """Insert a pending request, skipping a duplicate pending one for the same partner and email.
 
@@ -32,7 +40,13 @@ def access_request_insert(partner_id: uuid.UUID, payload: AccessRequestIn) -> In
     """
     return (
         insert(AccessRequest)
-        .values(partner_id=partner_id, name=payload.name, email=payload.email, phone=payload.phone)
+        .values(
+            partner_id=partner_id,
+            name=payload.name,
+            email=payload.email,
+            phone=payload.phone,
+            channel=payload.channel,
+        )
         .on_conflict_do_nothing(
             index_elements=["partner_id", "email"],
             index_where=text("status = 'pending'"),
@@ -46,11 +60,15 @@ async def landing(
     response: Response,
     user: User | None = Depends(get_optional_user),
     ref_partner: str | None = Cookie(default=None, alias=REF_COOKIE),
+    via: str | None = Query(default=None),
     db: AsyncSession = Depends(get_session),
 ) -> PartnerProfile:
     profile = await _profile_or_404(db, slug)
     # First touch wins: only anonymous visitors without an existing referral get the cookie.
+    # The same rule decides what counts as a visit, so each browser counts once (feature 9).
     if user is None and not ref_partner:
+        db.add(LandingVisit(partner_id=profile.user_id, channel=channel_from_via(via)))
+        await db.commit()
         response.set_cookie(
             REF_COOKIE,
             str(profile.user_id),

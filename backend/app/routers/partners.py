@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
@@ -9,8 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.deps import require_roles
-from app.models import InvestorAttribution, InvestorRequirements, PartnerProfile, Role, User
+from app.invite_tools import invite_activity, invite_url, landing_url, qr_png, qr_svg
+from app.models import InviteChannel, InvestorAttribution, InvestorRequirements, PartnerProfile, Role, User
 from app.schemas import (
+    InviteActivityOut,
+    InviteLinkOut,
     InvestorRequirementsPatch,
     LinkedInvestorOut,
     MyRequirementsOut,
@@ -218,3 +221,51 @@ async def get_my_requirements(
         raise HTTPException(status_code=404, detail="no_partner")
     display_name, row = found
     return MyRequirementsOut(partner_display_name=display_name, requirements=_requirements(row))
+
+
+async def _own_profile(db: AsyncSession, partner: User) -> PartnerProfile:
+    profile = await db.get(PartnerProfile, partner.id)
+    if profile is None:
+        raise HTTPException(status_code=404, detail="no_profile")
+    return profile
+
+
+@router.get("/me/invite-link", response_model=InviteLinkOut)
+async def my_invite_link(
+    partner: User = Depends(partner_only), db: AsyncSession = Depends(get_session)
+) -> InviteLinkOut:
+    return InviteLinkOut(url=landing_url((await _own_profile(db, partner)).slug))
+
+
+@router.get("/me/invite-qr.svg", response_class=Response)
+async def my_invite_qr_svg(
+    partner: User = Depends(partner_only), db: AsyncSession = Depends(get_session)
+) -> Response:
+    profile = await _own_profile(db, partner)
+    return Response(
+        qr_svg(invite_url(profile.slug, InviteChannel.qr)),
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "private, max-age=300"},
+    )
+
+
+@router.get("/me/invite-qr.png", response_class=Response)
+async def my_invite_qr_png(
+    partner: User = Depends(partner_only), db: AsyncSession = Depends(get_session)
+) -> Response:
+    profile = await _own_profile(db, partner)
+    return Response(
+        qr_png(invite_url(profile.slug, InviteChannel.qr)),
+        media_type="image/png",
+        headers={"Content-Disposition": f'attachment; filename="invite-qr-{profile.slug}.png"'},
+    )
+
+
+@router.get("/me/invite-activity", response_model=InviteActivityOut)
+async def my_invite_activity(
+    partner: User = Depends(partner_only), db: AsyncSession = Depends(get_session)
+) -> InviteActivityOut:
+    await _own_profile(db, partner)
+    now = await db.scalar(select(func.now()))
+    assert now is not None
+    return InviteActivityOut.model_validate({"channels": await invite_activity(db, partner.id, now)})

@@ -102,3 +102,11 @@
 **Why it matters:** The downgrade rewrites `pending` and `abandoned` reservations to `expired`, but it does not touch `deals`. A deal held by a pending reservation keeps `status = 'reserved'` with no active reservation. Lazy expiry only frees deals for rows it updates, `release` and `sell` need an active reservation, and delete needs `available`, so the deal cannot be reserved or managed in the app again without manual SQL. Rewriting `abandoned` rows to `expired` also starts a 24-hour cooldown that the investor did not have before. This follows the spec's downgrade wording, affects only a rollback with pending rows present, and the round trip on an empty `deal_test` passes, so it is P3.
 **Suggested fix:** Before rewriting the rows, set `deals.status = 'available'` for deals whose reservation is `pending` (and `reserved`), and map `abandoned` to a status without a cooldown, or accept it as a known limitation of rolling back. No current requirement is lost.
 **Resolution:**
+
+### F-26 [P3] open - Funnel test cannot tell "joined" windowed by accepted_at from windowing by the request's created_at
+
+**File:** backend/tests/api/test_invite_tools_api.py:146
+**Found:** 2026-12-07 by /audit independent (scope: current; lenses: quality, security, performance, tests)
+**Why it matters:** The spec says joined investors are "windowed by `accepted_at`" (backend/app/invite_tools.py:79 does this correctly). But in `test_activity_funnel`, every joined row has its request `created_at`, its invite `created_at` and its `accepted_at` on the same side of the 30-day boundary. The qr row is all `now()`. The share row is a request from 40 days ago, with an invite created 40 days ago and accepted 39 days ago. A regression that windowed joined by `AccessRequest.created_at` or `Invite.created_at` would therefore still pass. Code is correct by reading, so this is a coverage gap, not a defect.
+**Suggested fix:** Add one joined row whose request is older than 30 days but whose invite was accepted within the window (for example, request `now() - 40 days`, `accepted_at = now() - 1 day`), and assert it counts in `last_30_days`. No current requirement is lost.
+**Resolution:**
