@@ -161,6 +161,7 @@ class ReserverOut(BaseModel):
 
 
 class DealReservationOut(BaseModel):
+    status: ReservationStatus
     expires_at: datetime
     is_mine: bool
     reserved_by: ReserverOut | None
@@ -172,6 +173,8 @@ class ReservationActionOut(BaseModel):
     reservation_status: ReservationStatus
     expires_at: datetime
     ended_at: datetime | None
+    # Only set by reserve: where to send the investor to place the deposit hold.
+    checkout_url: str | None = None
 
 
 class DealOut(BaseModel):

@@ -84,3 +84,21 @@ async def new_session_token(db: AsyncSession, user: User) -> str:
 
 def uuid_str() -> str:
     return str(uuid.uuid4())
+
+
+async def activate(db: AsyncSession, deal_id: str | uuid.UUID, payment_intent_id: str | None = None) -> str:
+    """Complete the pending reservation on a deal through the real webhook handler; return its intent id."""
+    from sqlalchemy import select
+
+    from app.models import Reservation, ReservationStatus
+    from app.reservations import checkout_completed
+
+    session_id = await db.scalar(
+        select(Reservation.stripe_checkout_session_id).where(
+            Reservation.deal_id == uuid.UUID(str(deal_id)), Reservation.status == ReservationStatus.pending
+        )
+    )
+    assert session_id is not None, "no pending reservation to activate"
+    intent = payment_intent_id or f"pi_{session_id}"
+    await checkout_completed(db, session_id, intent)
+    return intent

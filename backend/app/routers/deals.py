@@ -49,6 +49,7 @@ def _reservation_out(deal: Deal, viewer: User) -> DealReservationOut | None:
     if reservation is None:
         return None
     return DealReservationOut(
+        status=reservation.status,
         expires_at=reservation.expires_at,
         is_mine=reservation.investor_id == viewer.id,
         reserved_by=(

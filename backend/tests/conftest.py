@@ -87,3 +87,69 @@ async def login(db: AsyncSession) -> AsyncIterator[Callable[[User], Awaitable[ht
     yield _login
     for signed_in in clients:
         await signed_in.aclose()
+
+
+class FakePayments:
+    """Stands in for app.payments: records calls and can be told to fail. No test calls Stripe."""
+
+    def __init__(self) -> None:
+        self.configured = True
+        self.calls: list[tuple[str, object]] = []
+        self.sessions: dict[str, str] = {}  # session id -> "open" | "complete" | "expired"
+        self.intent_status = "requires_capture"
+        self.fail: set[str] = set()
+        self.void_errors: dict[str, Exception] = {}  # payment intent id -> error raised by void
+
+    def _record(self, name: str, arg: object) -> None:
+        self.calls.append((name, arg))
+        if name in self.fail:
+            from app.payments import PaymentError
+
+            raise PaymentError(f"{name} failed")
+
+    def called(self, name: str) -> list[object]:
+        return [arg for call, arg in self.calls if call == name]
+
+    def payments_configured(self) -> bool:
+        return self.configured
+
+    async def create_checkout(self, reservation_id, deal_id, deal_title, expires_at):
+        self._record("create_checkout", {"reservation_id": reservation_id, "deal_id": deal_id, "title": deal_title, "expires_at": expires_at})
+        session_id = f"cs_test_{len(self.sessions) + 1}"
+        self.sessions[session_id] = "open"
+        return session_id, f"https://checkout.stripe.test/{session_id}"
+
+    async def checkout_url(self, session_id, deal_id):
+        self._record("checkout_url", session_id)
+        state = self.sessions.get(session_id, "expired")
+        if state == "open":
+            return f"https://checkout.stripe.test/{session_id}"
+        if state == "complete":
+            return f"http://localhost:3000/deals/{deal_id}?reserve=success"
+        return None
+
+    async def expire_checkout(self, session_id):
+        self.calls.append(("expire_checkout", session_id))
+        self.sessions[session_id] = "expired"
+
+    async def payment_intent_status(self, payment_intent_id):
+        self._record("payment_intent_status", payment_intent_id)
+        return self.intent_status
+
+    async def void(self, payment_intent_id):
+        self._record("void", payment_intent_id)
+        if payment_intent_id in self.void_errors:
+            raise self.void_errors[payment_intent_id]
+
+    async def capture(self, payment_intent_id):
+        self._record("capture", payment_intent_id)
+
+
+@pytest.fixture
+def fake_payments(monkeypatch: pytest.MonkeyPatch) -> FakePayments:
+    from app import payments
+
+    fake = FakePayments()
+    for name in ("payments_configured", "create_checkout", "checkout_url", "expire_checkout", "payment_intent_status", "void", "capture"):
+        monkeypatch.setattr(payments, name, getattr(fake, name))
+    return fake

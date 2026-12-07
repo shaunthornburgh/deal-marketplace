@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     smtp_from: str = "Deal Marketplace <no-reply@localhost>"
     cookie_secure: bool = False
     upload_dir: str = "/data/uploads"
+    stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""
 
 
 settings = Settings()

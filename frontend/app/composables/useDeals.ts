@@ -31,6 +31,8 @@ export interface DealPhoto {
 }
 
 export interface DealReservation {
+  /** `pending` while the investor is placing the deposit hold on Stripe. */
+  status: 'pending' | 'active'
   expires_at: string
   is_mine: boolean
   reserved_by: { id: string; name: string; email: string } | null
@@ -106,7 +108,8 @@ export function useDeals() {
     update: (id: string, body: DealInput) =>
       api<Deal>(`/deals/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
     remove: (id: string) => api(`/deals/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-    reserve: (id: string) => api(`/deals/${encodeURIComponent(id)}/reservation`, { method: 'POST' }),
+    reserve: (id: string) =>
+      api<{ checkout_url: string }>(`/deals/${encodeURIComponent(id)}/reservation`, { method: 'POST' }),
     cancelReservation: (id: string) => api(`/deals/${encodeURIComponent(id)}/reservation`, { method: 'DELETE' }),
     release: (id: string) => api(`/deals/${encodeURIComponent(id)}/reservation/release`, { method: 'POST' }),
     sell: (id: string) => api(`/deals/${encodeURIComponent(id)}/sell`, { method: 'POST' }),

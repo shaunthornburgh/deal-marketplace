@@ -102,6 +102,14 @@ Run everything from the repo root with Docker Compose (Postgres, FastAPI, Nuxt, 
   `docker compose down -v` deletes them along with the database.
 - Create the first operator: `docker compose exec backend python -m app.cli create-operator --email <email> --name <name>`
 
+Stripe (test mode) for reservation deposits:
+
+- Copy `.env.example` to `.env` (gitignored) and set `STRIPE_SECRET_KEY=sk_test_...`. Use test-mode keys only.
+- For webhooks, run `stripe listen --forward-to localhost:8000/stripe/webhook` and set
+  `STRIPE_WEBHOOK_SECRET` to the `whsec_...` it prints.
+- Run `docker compose up -d backend` to load the new environment.
+- Without keys, Reserve answers "Payments aren't set up yet" and no reservation is made.
+
 Frontend (`frontend/`, npm, run inside the folder or the `frontend` container):
 
 - Dev server: `npm run dev`

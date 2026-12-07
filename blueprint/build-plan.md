@@ -31,7 +31,7 @@ Start with your first real slice of functionality.
   - [x] 7d. **Profile page layout** — Update the partner profile page (`/profile`) to follow the identity section of `blueprint/reference/settings.html`, using only existing data (name, tags, area, link) in the teal/slate theme and shell. Partners only; investors and the operator keep their current routes. No compliance, payouts, notifications, 2FA or deactivate sections
 - [x] 18. **Property types update** — Replace the seven starting property types (retail, office, industrial, mixed-use, leisure, hospitality, land) with Consented Sites, Permitted Development, Short Leases and Residential Blocks. Clear old-type tags from existing deals and partner criteria; don't map old types to new ones
 - [x] 19. **Partner investor list** — Partners see the investors linked to them and edit each investor’s requirements (property types, locations as outcodes or postcode areas, each outcode with an optional radius). Requirements narrow what that investor sees within the partner’s criteria (updates feature 4’s visibility rules). Investors can view their own requirements but not edit them
-- [ ] 8. **Stripe deposit** — Pay deposit to reserve, webhook handling, release on expiry
+- [x] 8. **Stripe deposit** — Pay deposit to reserve, webhook handling, release on expiry
 - [ ] 9. **Partner invite tools** — Personal invite link, QR code (view + download), one-tap share sheet, basic invite activity
 - [ ] 10. **Partner recommend / send deal** — Recommend to linked investors; send personalised link (email) to non-users with attribution
 - [ ] 11. **Operator direct share** — Operator can share/sell any deal directly (2% fee recorded)

@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.deps import require_roles
-from app.models import Reservation, Role, User
+from app.models import DealStatus, Reservation, Role, User
 from app.reservations import ReservationError, cancel, expire_due, release, reserve, sell
 from app.routers.deals import get_deal_or_404, get_visible_deal_or_404
 from app.schemas import ReservationActionOut
@@ -50,7 +50,20 @@ async def reserve_deal(
 ) -> Response:
     await expire_due(db)
     deal = await get_visible_deal_or_404(db, deal_id, investor)
-    return await _action(db, reserve(db, deal, investor), 201)
+    try:
+        reserved = await reserve(db, deal, investor)
+    except ReservationError as err:
+        return _error(err)
+    reservation = reserved.reservation
+    body = ReservationActionOut(
+        deal_id=reservation.deal_id,
+        status=DealStatus.reserved,
+        reservation_status=reservation.status,
+        expires_at=reservation.expires_at,
+        ended_at=reservation.ended_at,
+        checkout_url=reserved.checkout_url,
+    )
+    return JSONResponse(body.model_dump(mode="json"), status_code=201 if reserved.created else 200)
 
 
 @router.delete("/{deal_id}/reservation", status_code=204)

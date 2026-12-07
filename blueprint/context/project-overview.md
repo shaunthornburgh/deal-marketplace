@@ -1,6 +1,6 @@
 # Deal Marketplace - Project Overview
 
-<!-- blueprint:source-hash cd12fb5f895ccc6f9a0df02c50412609153874c834a251f7c10ad136ca7c036b -->
+<!-- blueprint:source-hash c65e0a7030023500c2c6629d6164d2f47aff1e29b444dc67d287ac5b825d90ef -->
 
 > Invite-only marketplace where an operator publishes analysed UK development and residential property deals, partners sell them to their own investors with automatic attribution, and investors reserve deals with a 72-hour Stripe deposit.
 
@@ -96,10 +96,13 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 ### Reservation
 
 - `id`, `deal_id` (fk Deal), `investor_id` (fk User)
-- `deposit_status` (enum, e.g. `pending` | `paid` | `released`)
-- `stripe_payment_intent_id` (str)
-- `expires_at` (timestamp, created + 72h), `created_at`
-- At most one active reservation per deal.
+- `status` (enum: `pending` | `active` | `expired` | `cancelled` | `released` | `completed` | `abandoned`)
+- `deposit_status` (enum: `pending` | `held` | `captured` | `released`; null for pre-deposit rows)
+- `stripe_checkout_session_id`, `stripe_payment_intent_id` (str, unique)
+- `expires_at` (pending: created + 35 min; active: hold confirmed + 72h), `created_at`, `ended_at`
+- At most one pending-or-active reservation per deal and per investor.
+
+> Deposit (feature 8): fixed £1,000 card hold via Stripe Checkout, captured on sale and voided on cancel, release or expiry. The webhook confirms the hold and starts the 72-hour window.
 
 ### Attribution
 
@@ -189,6 +192,5 @@ Clean, professional, investor-focused. Light theme by default with a dark-mode t
 - **Re-analysis is a "job" to scout-api** with no workers in MVP. Sync call, or async with a callback/poll? scout-api contract is not described.
 - **Attribution rules**: which partner wins if an investor touches several partners, and does the attribution cookie expire?
 - **Operator-invited investors** see all deals; can a partner later be attributed to them?
-- **Deposit amount** and whether it is refunded on release/expiry are not specified.
 - **Feature 10 sends email**, but no email provider is in the stack.
 - **Photo storage** (where uploaded deal photos live) is not specified.

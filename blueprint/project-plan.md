@@ -26,6 +26,7 @@ UK development and residential property deals (consented sites, permitted develo
 - Partner invite tools (personal link, QR code, share) and recommend/send deal (to existing investors or new people via email)
 - Operator can share/sell any deal directly (2% fee)
 - 72-hour reservation lock with Stripe deposit; status machine (Available → Reserved → Sold/Released)
+  - Deposit: a fixed £1,000 card hold placed through Stripe Checkout. Captured when the deal is sold; voided on cancel, release or expiry (no refunds needed). Clicking Reserve holds the deal for 35 minutes while the investor pays; the 72-hour window starts once Stripe confirms the hold.
 - Sourcer dashboard (referred buyers, attributed deals, fee summary, invite activity)
 - Re-analysis workflow: operator updates price → job to existing scout-api → updated analysis returned
 - Operator publish/import flow from the sourcing side

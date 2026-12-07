@@ -123,7 +123,7 @@ class Deal(Base):
     updated_at: Mapped[datetime] = _created_at()
 
     active_reservation: Mapped["Reservation | None"] = relationship(
-        primaryjoin="and_(Deal.id == Reservation.deal_id, Reservation.status == 'active')",
+        primaryjoin="and_(Deal.id == Reservation.deal_id, Reservation.status.in_(['pending', 'active']))",
         viewonly=True,
         uselist=False,
         lazy="selectin",
@@ -233,6 +233,19 @@ class ReservationStatus(str, enum.Enum):
     cancelled = "cancelled"
     released = "released"
     completed = "completed"
+    pending = "pending"
+    abandoned = "abandoned"
+
+
+# Statuses that hold the deal: a pending payment or an active reservation.
+HOLDING_STATUSES = (ReservationStatus.pending, ReservationStatus.active)
+
+
+class DepositStatus(str, enum.Enum):
+    pending = "pending"
+    held = "held"
+    captured = "captured"
+    released = "released"
 
 
 class Reservation(Base):
@@ -242,13 +255,13 @@ class Reservation(Base):
             "uq_reservations_active_deal",
             "deal_id",
             unique=True,
-            postgresql_where=text("status = 'active'"),
+            postgresql_where=text("status IN ('pending', 'active')"),
         ),
         Index(
             "uq_reservations_active_investor",
             "investor_id",
             unique=True,
-            postgresql_where=text("status = 'active'"),
+            postgresql_where=text("status IN ('pending', 'active')"),
         ),
     )
 
@@ -262,5 +275,9 @@ class Reservation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Null for reservations made before deposits existed.
+    deposit_status: Mapped[DepositStatus | None] = mapped_column(Enum(DepositStatus, name="deposit_status"))
+    stripe_checkout_session_id: Mapped[str | None] = mapped_column(String(255), unique=True)
+    stripe_payment_intent_id: Mapped[str | None] = mapped_column(String(255), unique=True)
 
     investor: Mapped[User] = relationship(lazy="joined")
