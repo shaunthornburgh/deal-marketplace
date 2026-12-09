@@ -35,7 +35,7 @@ Start with your first real slice of functionality.
 - [x] 9. **Partner invite tools** — Personal invite link, QR code (view + download), one-tap share sheet, basic invite activity
 - [x] 10. **Partner recommend / send deal** — Recommend to linked investors; send personalised link (email) to non-users with attribution
 - [ ] 11. **Operator direct share** — Operator can share/sell any deal directly (2% fee recorded)
-- [ ] 12. **Sourcer dashboard** — Referred buyers, attributed deals, fee-share summary + invite section
+- [x] 12. **Sourcer dashboard** — Referred buyers, attributed deals, fee-share summary + invite section
 - [ ] 13. **Re-analysis workflow** — Operator updates price, marks “Needs re-analysis”, pushes to scout-api, receives updated analysis
 - [ ] 14. **Operator publish flow** — Push or import a qualified deal from the sourcing side
 

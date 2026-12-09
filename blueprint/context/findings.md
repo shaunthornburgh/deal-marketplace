@@ -110,3 +110,11 @@
 **Why it matters:** The spec says joined investors are "windowed by `accepted_at`" (backend/app/invite_tools.py:79 does this correctly). But in `test_activity_funnel`, every joined row has its request `created_at`, its invite `created_at` and its `accepted_at` on the same side of the 30-day boundary. The qr row is all `now()`. The share row is a request from 40 days ago, with an invite created 40 days ago and accepted 39 days ago. A regression that windowed joined by `AccessRequest.created_at` or `Invite.created_at` would therefore still pass. Code is correct by reading, so this is a coverage gap, not a defect.
 **Suggested fix:** Add one joined row whose request is older than 30 days but whose invite was accepted within the window (for example, request `now() - 40 days`, `accepted_at = now() - 1 day`), and assert it counts in `last_30_days`. No current requirement is lost.
 **Resolution:**
+
+### F-27 [P3] open - Attributed-deals test omits the pending reservation status the spec lists
+
+**File:** backend/tests/api/test_dashboard_api.py:138
+**Found:** 2026-12-09 by /audit independent (scope: current; lenses: quality, security, performance, tests)
+**Why it matters:** The spec's Step 1 Done-when says the tests show only completed reservations count as attributed deals, "not pending, active, released, cancelled, expired or abandoned". `test_only_completed_sales_are_attributed` creates released, cancelled, expired, abandoned and active rows, but no `pending` one. The query filters on `status == completed` (backend/app/routers/partners.py:480), so the code is correct by reading. But a regression that widened the filter to the deal-holding statuses (`pending`, `active`) or to "not released/cancelled/expired" would only be partly caught. This is a coverage gap against the spec's checklist, not a defect.
+**Suggested fix:** Add a third linked investor with a `pending` reservation on another deal (one pending-or-active per investor) and keep the `total == 2` assertion. No current requirement is lost.
+**Resolution:**

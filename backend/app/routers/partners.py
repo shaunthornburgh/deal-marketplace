@@ -1,9 +1,10 @@
 import logging
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import exists, func, select
+from sqlalchemy.orm import aliased
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +15,7 @@ from app.deps import require_roles
 from app.email import send_email
 from app.invite_tools import invite_activity, invite_url, landing_url, qr_png, qr_svg
 from app.models import (
+    Deal,
     DealRecommendation,
     DealStatus,
     InviteChannel,
@@ -21,6 +23,8 @@ from app.models import (
     InvestorRequirements,
     PartnerProfile,
     RecommendationKind,
+    Reservation,
+    ReservationStatus,
     Role,
     User,
 )
@@ -28,6 +32,13 @@ from app.routers.deals import get_visible_deal_or_404
 from app.routers.invites import deal_share_intro, issue_invite
 from app.visibility import deal_visible, investor_criteria
 from app.schemas import (
+    DashboardBuyerOut,
+    DashboardBuyersOut,
+    DashboardDealOut,
+    DashboardDealsOut,
+    DashboardOut,
+    DashboardRecommendationOut,
+    DashboardRecommendationsOut,
     InviteActivityOut,
     InviteLinkOut,
     InvestorRequirementsPatch,
@@ -403,3 +414,104 @@ async def send_deal(
     )
     await db.commit()
     return SendDealOut(email=invite.email, expires_at=invite.expires_at)
+
+
+# Feature 12: sourcer dashboard.
+
+RECENT_RECOMMENDATIONS = 10
+RECENT_BUYERS = 5
+
+
+@router.get("/me/dashboard", response_model=DashboardOut)
+async def my_dashboard(
+    partner: User = Depends(partner_only), db: AsyncSession = Depends(get_session)
+) -> DashboardOut:
+    """The partner's recommendations, referred buyers and sales, always scoped to the session partner."""
+    await _own_profile(db, partner)
+    partner_id = partner.id
+    now = await db.scalar(select(func.now()))
+    assert now is not None
+
+    mine = DealRecommendation.partner_id == partner_id
+    is_send = DealRecommendation.kind == RecommendationKind.send
+    counts = (
+        await db.execute(
+            select(
+                func.count().filter(DealRecommendation.kind == RecommendationKind.recommend),
+                func.count().filter(is_send),
+                func.count().filter(is_send, DealRecommendation.investor_id.is_not(None)),
+            ).where(mine)
+        )
+    ).one()
+    recipient = aliased(User)
+    recent = await db.execute(
+        select(DealRecommendation, Deal.title, recipient.name)
+        .join(Deal, Deal.id == DealRecommendation.deal_id)
+        .outerjoin(recipient, recipient.id == DealRecommendation.investor_id)
+        .where(mine)
+        .order_by(DealRecommendation.created_at.desc(), DealRecommendation.id.desc())
+        .limit(RECENT_RECOMMENDATIONS)
+    )
+
+    linked = InvestorAttribution.partner_id == partner_id
+    buyer_counts = (
+        await db.execute(
+            select(
+                func.count(),
+                func.count().filter(InvestorAttribution.created_at > now - timedelta(days=30)),
+            ).where(linked)
+        )
+    ).one()
+    buyers = await db.execute(
+        select(User, InvestorAttribution.source, InvestorAttribution.created_at)
+        .join(InvestorAttribution, InvestorAttribution.investor_id == User.id)
+        .where(linked)
+        .order_by(InvestorAttribution.created_at.desc(), User.id.desc())
+        .limit(RECENT_BUYERS)
+    )
+
+    buyer = aliased(User)
+    sales = (
+        await db.execute(
+            select(Deal.id, Deal.title, Deal.price_pence, buyer.name, Reservation.ended_at)
+            .join(Reservation, Reservation.deal_id == Deal.id)
+            .join(buyer, buyer.id == Reservation.investor_id)
+            .join(InvestorAttribution, InvestorAttribution.investor_id == Reservation.investor_id)
+            .where(linked, Reservation.status == ReservationStatus.completed)
+            .order_by(Reservation.ended_at.desc(), Reservation.id.desc())
+        )
+    ).all()
+
+    return DashboardOut(
+        recommendations=DashboardRecommendationsOut(
+            recommended=counts[0],
+            sent=counts[1],
+            joined=counts[2],
+            recent=[
+                DashboardRecommendationOut(
+                    deal_id=row.deal_id,
+                    deal_title=title,
+                    kind=row.kind,
+                    recipient=name if row.investor_id is not None else (row.recipient_email or ""),
+                    joined=row.kind == RecommendationKind.send and row.investor_id is not None,
+                    created_at=row.created_at,
+                )
+                for row, title, name in recent
+            ],
+        ),
+        referred_buyers=DashboardBuyersOut(
+            total=buyer_counts[0],
+            last_30_days=buyer_counts[1],
+            recent=[
+                DashboardBuyerOut(user_id=user.id, name=user.name, email=user.email, source=source, linked_at=at)
+                for user, source, at in buyers
+            ],
+        ),
+        attributed_deals=DashboardDealsOut(
+            total=len(sales),
+            deals=[
+                DashboardDealOut(deal_id=deal_id, title=title, price_pence=price, buyer_name=name, sold_at=sold_at)
+                for deal_id, title, price, name, sold_at in sales
+            ],
+        ),
+    )

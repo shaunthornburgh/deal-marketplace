@@ -47,7 +47,7 @@ All access is invite-only; there is no anonymous or self-serve tier.
 9. **Partner invite tools** - personal invite link, QR code (view + download), share sheet, basic invite activity.
 10. **Partner recommend / send deal** - recommend to linked investors; emailed personalised link to non-users, with attribution.
 11. **Operator direct share** - operator shares/sells any deal directly; 2% fee recorded.
-12. **Sourcer dashboard** - referred buyers, attributed deals, fee-share summary, invite section.
+12. **Sourcer dashboard** - referred buyers, attributed deals, fee-share summary, invite section. Built before feature 11 without the fee-share summary, which arrives with feature 11's fee records.
 13. **Re-analysis workflow** - operator updates price, deal marked "Needs re-analysis", job sent to scout-api, updated analysis stored.
 14. **Operator publish flow** - push or import a qualified deal from the sourcing side.
 
@@ -168,7 +168,7 @@ Clean, professional, investor-focused. Light theme by default with a dark-mode t
 - Deal catalogue - deal cards with price, yield, KPIs, and status badges; filters
 - Deal detail / investor appraisal - scannable key metrics and a prominent "Reserve for 72 hours" CTA
 - `/s/{slug}` - partner landing page, personal but on-brand; sets attribution cookie
-- Partner dashboard - invite tools (link, QR, share) and recommended deals first, plus referred buyers and fee summary
+- Partner dashboard (the partner's home page, feature 12) - invite tools (link, QR, share) and recommended deals first, plus referred buyers and attributed deals; the fee summary waits for feature 11
 - Operator screens - deal management, direct share, re-analysis, publish/import
 
 > TODO: route paths other than `/s/{slug}` are not named in the plans.
@@ -187,7 +187,6 @@ Clean, professional, investor-focused. Light theme by default with a dark-mode t
 > Resolve in the plans, then re-run `/overview`.
 
 - **Empty investor requirements:** does an investor with no requirements set see all of their partner's matches (no narrowing), or nothing?
-- **Feature 19 vs 12:** feature 12's "referred buyers" list overlaps the partner investor list. Should 12 reuse it?
 - **Build order IDs:** features 18 and 19 are built after 7 and before 8. Their numbers are new IDs, not their position.
 - **Feature 7 still points at `prototypes/`:** the build-plan line says the Stitch mockups are in `prototypes/`, but they now live in `blueprint/reference/` (as 7a-7c say).
 - **Appraisal data:** the appraisal mockup shows financials and comparables the Deal model lacks. 7c uses existing fields only; richer analysis may arrive with re-analysis (feature 13).

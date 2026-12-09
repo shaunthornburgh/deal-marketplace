@@ -129,6 +129,37 @@ export function landingUrl(slug: string): string {
   return `${window.location.origin}/s/${slug}`
 }
 
+export interface PartnerDashboard {
+  recommendations: {
+    recommended: number
+    sent: number
+    joined: number
+    recent: {
+      deal_id: string
+      deal_title: string
+      kind: 'recommend' | 'send'
+      recipient: string
+      joined: boolean
+      created_at: string
+    }[]
+  }
+  referred_buyers: {
+    total: number
+    last_30_days: number
+    recent: {
+      user_id: string
+      name: string
+      email: string
+      source: 'landing_page' | 'invite' | 'recommend_send'
+      linked_at: string
+    }[]
+  }
+  attributed_deals: {
+    total: number
+    deals: { deal_id: string; title: string; price_pence: number; buyer_name: string; sold_at: string }[]
+  }
+}
+
 export function usePartners() {
   const api = useApi()
   const { apiBase } = useRuntimeConfig().public
@@ -156,6 +187,7 @@ export function usePartners() {
     updateInvestorRequirements: (investorId: string, body: Partial<InvestorRequirements>) =>
       api<LinkedInvestor>(`/me/investors/${encodeURIComponent(investorId)}/requirements`, { method: 'PATCH', body }),
     myRequirements: () => api<MyRequirements>('/me/requirements'),
+    dashboard: () => api<PartnerDashboard>('/me/dashboard'),
     recommendTargets: (dealId: string) =>
       api<{ investors: RecommendTarget[] }>(`/me/deals/${encodeURIComponent(dealId)}/recommendations`),
     recommendDeal: (dealId: string, body: { investor_id: string; note: string }) =>

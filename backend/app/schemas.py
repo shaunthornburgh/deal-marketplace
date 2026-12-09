@@ -17,7 +17,15 @@ from pydantic import (
 
 from app.deals import PROPERTY_TYPES
 from app.geo import position
-from app.models import AccessRequestStatus, DealStatus, InviteChannel, ReservationStatus, Role
+from app.models import (
+    AccessRequestStatus,
+    AttributionSource,
+    DealStatus,
+    InviteChannel,
+    RecommendationKind,
+    ReservationStatus,
+    Role,
+)
 from app.partners import is_valid_phone, is_valid_slug
 
 NormalizedEmail = Annotated[EmailStr, AfterValidator(lambda v: v.strip().lower())]
@@ -505,3 +513,55 @@ class RecommendTargetOut(BaseModel):
 
 class RecommendTargetsOut(BaseModel):
     investors: list[RecommendTargetOut]
+
+
+# Feature 12: sourcer dashboard.
+
+
+class DashboardRecommendationOut(BaseModel):
+    deal_id: uuid.UUID
+    deal_title: str
+    kind: RecommendationKind
+    recipient: str
+    joined: bool
+    created_at: datetime
+
+
+class DashboardRecommendationsOut(BaseModel):
+    recommended: int
+    sent: int
+    joined: int
+    recent: list[DashboardRecommendationOut]
+
+
+class DashboardBuyerOut(BaseModel):
+    user_id: uuid.UUID
+    name: str
+    email: str
+    source: AttributionSource
+    linked_at: datetime
+
+
+class DashboardBuyersOut(BaseModel):
+    total: int
+    last_30_days: int
+    recent: list[DashboardBuyerOut]
+
+
+class DashboardDealOut(BaseModel):
+    deal_id: uuid.UUID
+    title: str
+    price_pence: int
+    buyer_name: str
+    sold_at: datetime
+
+
+class DashboardDealsOut(BaseModel):
+    total: int
+    deals: list[DashboardDealOut]
+
+
+class DashboardOut(BaseModel):
+    recommendations: DashboardRecommendationsOut
+    referred_buyers: DashboardBuyersOut
+    attributed_deals: DashboardDealsOut
