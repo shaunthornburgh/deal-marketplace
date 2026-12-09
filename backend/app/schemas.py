@@ -63,10 +63,16 @@ class InviteOut(BaseModel):
     invited_by: InviterOut
 
 
+class InviteDealOut(BaseModel):
+    id: uuid.UUID
+    title: str
+
+
 class InvitePreview(BaseModel):
     email: str
     role: Role
     invited_by_name: str
+    deal: InviteDealOut | None = None
 
 
 class AcceptInvite(BaseModel):
@@ -177,6 +183,14 @@ class ReservationActionOut(BaseModel):
     checkout_url: str | None = None
 
 
+class DealRecommendationOut(BaseModel):
+    """Shown only to the investor a deal was recommended or sent to (feature 10)."""
+
+    partner_name: str
+    note: str
+    created_at: datetime
+
+
 class DealOut(BaseModel):
     id: uuid.UUID
     title: str
@@ -191,6 +205,7 @@ class DealOut(BaseModel):
     reservation: DealReservationOut | None
     created_at: datetime
     updated_at: datetime
+    recommendation: DealRecommendationOut | None = None
 
 
 class DealFilters(BaseModel):
@@ -449,3 +464,44 @@ class ChannelActivity(BaseModel):
 
 class InviteActivityOut(BaseModel):
     channels: list[ChannelActivity]
+
+
+# Feature 10: partner recommend / send deal.
+Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+
+
+class RecommendIn(BaseModel):
+    investor_id: uuid.UUID
+    note: Note = ""
+
+    model_config = {"extra": "forbid"}
+
+
+class SendDealIn(BaseModel):
+    email: NormalizedEmail
+    note: Note = ""
+
+    model_config = {"extra": "forbid"}
+
+
+class RecommendationOut(BaseModel):
+    investor_id: uuid.UUID
+    note: str
+    created_at: datetime
+
+
+class SendDealOut(BaseModel):
+    email: str
+    expires_at: datetime
+
+
+class RecommendTargetOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    email: str
+    eligible: bool
+    recommended_at: datetime | None
+
+
+class RecommendTargetsOut(BaseModel):
+    investors: list[RecommendTargetOut]

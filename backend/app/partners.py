@@ -58,14 +58,18 @@ def resolve_attribution(
     inviter_id: uuid.UUID,
     inviter_role: Role,
     cookie_partner_id: uuid.UUID | None,
+    shared_deal: bool = False,
 ) -> tuple[uuid.UUID, AttributionSource] | None:
-    """First-touch partner for a newly created account; only investors are attributed."""
+    """First-touch partner for a newly created account; only investors are attributed.
+
+    `shared_deal` marks an invite a partner sent with a deal (feature 10).
+    """
     if role != Role.investor:
         return None
     if request_partner_id is not None:
         return request_partner_id, AttributionSource.landing_page
     if inviter_role == Role.partner:
-        return inviter_id, AttributionSource.invite
+        return inviter_id, AttributionSource.recommend_send if shared_deal else AttributionSource.invite
     if cookie_partner_id is not None:
         return cookie_partner_id, AttributionSource.landing_page
     return None

@@ -44,6 +44,16 @@ async function load() {
 
 watch(() => route.query, load, { immediate: true })
 
+// Recommended deals (feature 10) get their own section above the full list, and stay in it.
+const groups = computed(() => {
+  const recommended = deals.value.filter((deal) => deal.recommendation)
+  if (!recommended.length) return [{ key: 'all', heading: '', deals: deals.value }]
+  return [
+    { key: 'recommended', heading: 'Recommended for you', deals: recommended },
+    { key: 'all', heading: 'All deals', deals: deals.value },
+  ]
+})
+
 function applyFilters() {
   // Number inputs bound with v-model hold numbers, so stringify before trimming.
   const entries = FILTER_KEYS.map((key) => [key, String(form[key] ?? '').trim()] as const)
@@ -123,61 +133,80 @@ function clearFilters() {
         </template>
         <p v-else>No deals yet</p>
       </UCard>
-      <ul v-else class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 xl:grid-cols-3">
-        <li v-for="deal in deals" :key="deal.id">
-          <NuxtLink :to="`/deals/${deal.id}`" class="block h-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            <UCard class="flex h-full flex-col overflow-hidden transition hover:ring-accented" :ui="{ body: 'flex flex-1 flex-col p-0 sm:p-0' }">
-              <div class="relative aspect-[16/10] bg-elevated">
-                <img
-                  v-if="deal.photos[0]"
-                  :src="photoSrc(deal.photos[0])"
-                  :alt="`${deal.title} photo 1`"
-                  loading="lazy"
-                  class="size-full object-cover"
-                >
-                <div v-else class="flex size-full items-center justify-center text-sm text-toned">No photo</div>
-                <!-- Solid and opaque badges so they stay readable over any photo. -->
-                <div class="absolute inset-x-3 top-3 flex flex-wrap items-center gap-1">
-                  <UBadge :color="STATUS_BADGES[deal.status]" variant="solid" :label="deal.status" />
-                  <ul class="flex flex-wrap gap-1" aria-label="Property types">
-                    <li v-for="tag in deal.property_type_tags" :key="tag">
-                      <UBadge color="neutral" variant="outline" class="bg-default" :label="propertyTypeLabel(tag)" />
-                    </li>
-                  </ul>
-                </div>
-              </div>
-
-              <div class="flex flex-1 flex-col gap-4 p-4">
-                <header>
-                  <p class="text-xs text-muted tabular-nums">{{ deal.outcode }}</p>
-                  <h2 class="mt-1 line-clamp-2 font-semibold text-highlighted">{{ deal.title }}</h2>
-                </header>
-
-                <dl class="grid grid-cols-2 gap-3 border-t border-default pt-3">
-                  <div>
-                    <dt class="text-xs text-muted">Asking</dt>
-                    <dd class="font-semibold text-highlighted tabular-nums">{{ formatPrice(deal.price_pence) }}</dd>
+      <div v-else class="space-y-8">
+        <section
+          v-for="group in groups"
+          :key="group.key"
+          :aria-labelledby="group.heading ? `deals-${group.key}-heading` : undefined"
+        >
+          <h2 v-if="group.heading" :id="`deals-${group.key}-heading`" class="mb-3 text-lg font-semibold text-highlighted">
+            {{ group.heading }}
+          </h2>
+          <ul class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <li v-for="deal in group.deals" :key="deal.id">
+              <NuxtLink :to="`/deals/${deal.id}`" class="block h-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <UCard class="flex h-full flex-col overflow-hidden transition hover:ring-accented" :ui="{ body: 'flex flex-1 flex-col p-0 sm:p-0' }">
+                  <div class="relative aspect-[16/10] bg-elevated">
+                    <img
+                      v-if="deal.photos[0]"
+                      :src="photoSrc(deal.photos[0])"
+                      :alt="`${deal.title} photo 1`"
+                      loading="lazy"
+                      class="size-full object-cover"
+                    >
+                    <div v-else class="flex size-full items-center justify-center text-sm text-toned">No photo</div>
+                    <!-- Solid and opaque badges so they stay readable over any photo. -->
+                    <div class="absolute inset-x-3 top-3 flex flex-wrap items-center gap-1">
+                      <UBadge :color="STATUS_BADGES[deal.status]" variant="solid" :label="deal.status" />
+                      <ul class="flex flex-wrap gap-1" aria-label="Property types">
+                        <li v-for="tag in deal.property_type_tags" :key="tag">
+                          <UBadge color="neutral" variant="outline" class="bg-default" :label="propertyTypeLabel(tag)" />
+                        </li>
+                      </ul>
+                    </div>
                   </div>
-                  <div>
-                    <dt class="text-xs text-muted">Yield</dt>
-                    <dd class="font-semibold text-primary tabular-nums">{{ deal.yield_pct }}%</dd>
-                  </div>
-                </dl>
 
-                <footer class="mt-auto flex items-center justify-between gap-3 border-t border-default pt-3 text-sm">
-                  <p v-if="deal.reservation" class="text-warning tabular-nums">
-                    {{ deal.reservation.is_mine ? 'Your reservation' : 'Back in' }} · {{ formatTimeLeft(Math.max(0, timeUntil(deal.reservation.expires_at))) }}{{ deal.reservation.is_mine ? ' left' : '' }}
-                  </p>
-                  <span class="ms-auto inline-flex shrink-0 items-center gap-1 font-medium text-toned">
-                    View deal
-                    <UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />
-                  </span>
-                </footer>
-              </div>
-            </UCard>
-          </NuxtLink>
-        </li>
-      </ul>
+                  <div class="flex flex-1 flex-col gap-4 p-4">
+                    <header>
+                      <p class="text-xs text-muted tabular-nums">{{ deal.outcode }}</p>
+                      <component :is="group.heading ? 'h3' : 'h2'" class="mt-1 line-clamp-2 font-semibold text-highlighted">{{ deal.title }}</component>
+                      <UBadge
+                        v-if="deal.recommendation"
+                        class="mt-2"
+                        color="primary"
+                        variant="subtle"
+                        icon="i-lucide-thumbs-up"
+                        :label="`Recommended by ${deal.recommendation.partner_name}`"
+                      />
+                    </header>
+
+                    <dl class="grid grid-cols-2 gap-3 border-t border-default pt-3">
+                      <div>
+                        <dt class="text-xs text-muted">Asking</dt>
+                        <dd class="font-semibold text-highlighted tabular-nums">{{ formatPrice(deal.price_pence) }}</dd>
+                      </div>
+                      <div>
+                        <dt class="text-xs text-muted">Yield</dt>
+                        <dd class="font-semibold text-primary tabular-nums">{{ deal.yield_pct }}%</dd>
+                      </div>
+                    </dl>
+
+                    <footer class="mt-auto flex items-center justify-between gap-3 border-t border-default pt-3 text-sm">
+                      <p v-if="deal.reservation" class="text-warning tabular-nums">
+                        {{ deal.reservation.is_mine ? 'Your reservation' : 'Back in' }} · {{ formatTimeLeft(Math.max(0, timeUntil(deal.reservation.expires_at))) }}{{ deal.reservation.is_mine ? ' left' : '' }}
+                      </p>
+                      <span class="ms-auto inline-flex shrink-0 items-center gap-1 font-medium text-toned">
+                        View deal
+                        <UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />
+                      </span>
+                    </footer>
+                  </div>
+                </UCard>
+              </NuxtLink>
+            </li>
+          </ul>
+        </section>
+      </div>
     </section>
   </main>
 </template>

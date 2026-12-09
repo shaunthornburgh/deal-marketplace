@@ -5,6 +5,7 @@ const route = useRoute()
 const { user } = useAuth()
 const { get, remove, photoSrc } = useDeals()
 const isOperator = computed(() => user.value?.role === 'operator')
+const isPartner = computed(() => user.value?.role === 'partner')
 const id = String(route.params.id)
 
 const deal = ref<Deal | null>(null)
@@ -94,6 +95,14 @@ async function confirmDelete() {
             </div>
           </div>
 
+          <div v-if="deal.recommendation" class="space-y-2">
+            <UBadge color="primary" variant="subtle" icon="i-lucide-thumbs-up" :label="`Recommended by ${deal.recommendation.partner_name}`" />
+            <blockquote
+              v-if="deal.recommendation.note"
+              class="whitespace-pre-line border-s-4 border-primary ps-3 text-default"
+            >{{ deal.recommendation.note }}</blockquote>
+          </div>
+
           <UAlert
             v-if="confirming"
             color="error"
@@ -143,6 +152,7 @@ async function confirmDelete() {
       </section>
 
       <ReservationPanel :deal="deal" @changed="load" />
+      <RecommendPanel v-if="isPartner && deal.status !== 'sold'" :deal-id="deal.id" />
     </article>
   </main>
 </template>

@@ -1,3 +1,4 @@
+import logging
 import uuid
 from datetime import datetime
 
@@ -7,10 +8,25 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.db import get_session
 from app.deps import require_roles
+from app.email import send_email
 from app.invite_tools import invite_activity, invite_url, landing_url, qr_png, qr_svg
-from app.models import InviteChannel, InvestorAttribution, InvestorRequirements, PartnerProfile, Role, User
+from app.models import (
+    DealRecommendation,
+    DealStatus,
+    InviteChannel,
+    InvestorAttribution,
+    InvestorRequirements,
+    PartnerProfile,
+    RecommendationKind,
+    Role,
+    User,
+)
+from app.routers.deals import get_visible_deal_or_404
+from app.routers.invites import deal_share_intro, issue_invite
+from app.visibility import deal_visible, investor_criteria
 from app.schemas import (
     InviteActivityOut,
     InviteLinkOut,
@@ -23,11 +39,18 @@ from app.schemas import (
     PartnerProfilePatch,
     PartnerRow,
     PartnerSlugPatch,
+    RecommendationOut,
+    RecommendIn,
+    RecommendTargetOut,
+    RecommendTargetsOut,
+    SendDealIn,
+    SendDealOut,
     patch_values,
 )
 from app.schemas import InvestorRequirements as InvestorRequirementsOut
 
 router = APIRouter(tags=["partners"])
+logger = logging.getLogger(__name__)
 
 partner_only = require_roles(Role.partner)
 operator_only = require_roles(Role.operator)
@@ -58,7 +81,7 @@ async def _own_profile(db: AsyncSession, partner: User) -> PartnerProfile:
     profile = await db.get(PartnerProfile, partner.id)
     if profile is None:
         # Every partner gets a profile at invite acceptance or in migration 0003.
-        raise HTTPException(status_code=404, detail="profile_not_found")
+        raise HTTPException(status_code=404, detail="no_profile")
     return profile
 
 
@@ -223,13 +246,6 @@ async def get_my_requirements(
     return MyRequirementsOut(partner_display_name=display_name, requirements=_requirements(row))
 
 
-async def _own_profile(db: AsyncSession, partner: User) -> PartnerProfile:
-    profile = await db.get(PartnerProfile, partner.id)
-    if profile is None:
-        raise HTTPException(status_code=404, detail="no_profile")
-    return profile
-
-
 @router.get("/me/invite-link", response_model=InviteLinkOut)
 async def my_invite_link(
     partner: User = Depends(partner_only), db: AsyncSession = Depends(get_session)
@@ -269,3 +285,121 @@ async def my_invite_activity(
     now = await db.scalar(select(func.now()))
     assert now is not None
     return InviteActivityOut.model_validate({"channels": await invite_activity(db, partner.id, now)})
+
+
+# Feature 10: partner recommend / send deal.
+
+
+async def _shareable_deal(db: AsyncSession, partner: User, deal_id: uuid.UUID):
+    """A deal the partner can see that isn't sold. Deals outside their criteria look missing."""
+    deal = await get_visible_deal_or_404(db, deal_id, partner)
+    if deal.status == DealStatus.sold:
+        raise HTTPException(status_code=409, detail="deal_sold")
+    return deal
+
+
+@router.get("/me/deals/{deal_id}/recommendations", response_model=RecommendTargetsOut)
+async def list_recommend_targets(
+    deal_id: uuid.UUID,
+    partner: User = Depends(partner_only),
+    db: AsyncSession = Depends(get_session),
+) -> RecommendTargetsOut:
+    profile = await _own_profile(db, partner)
+    deal = await _shareable_deal(db, partner, deal_id)
+    rows = (await db.execute(_linked_investors(partner.id).order_by(func.lower(User.name), User.id))).all()
+    recommended = dict(
+        (
+            await db.execute(
+                select(DealRecommendation.investor_id, DealRecommendation.created_at).where(
+                    DealRecommendation.deal_id == deal.id,
+                    DealRecommendation.investor_id.in_([investor.id for investor, _, _ in rows]),
+                )
+            )
+        ).all()
+    )
+    return RecommendTargetsOut(
+        investors=[
+            RecommendTargetOut(
+                id=investor.id,
+                name=investor.name,
+                email=investor.email,
+                eligible=deal_visible(investor_criteria(profile, requirements), deal),
+                recommended_at=recommended.get(investor.id),
+            )
+            for investor, _, requirements in rows
+        ]
+    )
+
+
+@router.post("/me/deals/{deal_id}/recommendations", status_code=201, response_model=RecommendationOut)
+async def recommend_deal(
+    deal_id: uuid.UUID,
+    payload: RecommendIn,
+    partner: User = Depends(partner_only),
+    db: AsyncSession = Depends(get_session),
+) -> RecommendationOut:
+    partner_id = partner.id  # read before commit expires the session's objects
+    profile = await _own_profile(db, partner)
+    deal = await _shareable_deal(db, partner, deal_id)
+    # Ownership comes from the attribution, never the client: another partner's investor looks missing.
+    found = (
+        await db.execute(_linked_investors(partner_id).where(User.id == payload.investor_id))
+    ).one_or_none()
+    if found is None:
+        raise HTTPException(status_code=404, detail="investor_not_found")
+    investor, _, requirements = found
+    if not deal_visible(investor_criteria(profile, requirements), deal):
+        raise HTTPException(status_code=409, detail="not_eligible")
+    row = DealRecommendation(
+        partner_id=partner_id,
+        deal_id=deal.id,
+        kind=RecommendationKind.recommend,
+        investor_id=payload.investor_id,
+        note=payload.note,
+    )
+    db.add(row)
+    try:
+        # Flush before emailing: the unique (deal, investor) index settles duplicates and races, so a
+        # rejected recommend never sends a second email.
+        await db.flush()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="already_recommended")
+    subject = f"{partner.name} has recommended a deal for you on Deal Marketplace"
+    body = (
+        deal_share_intro(partner.name, deal.title, payload.note)
+        + f"View the deal here:\n\n{settings.frontend_base_url}/deals/{deal.id}\n"
+    )
+    try:
+        await send_email(investor.email, subject, body)
+    except Exception:
+        logger.exception("Failed to send recommendation email")
+        await db.rollback()
+        raise HTTPException(status_code=502, detail="email_failed")
+    await db.commit()
+    await db.refresh(row)
+    return RecommendationOut(investor_id=payload.investor_id, note=row.note, created_at=row.created_at)
+
+
+@router.post("/me/deals/{deal_id}/sends", status_code=201, response_model=SendDealOut)
+async def send_deal(
+    deal_id: uuid.UUID,
+    payload: SendDealIn,
+    partner: User = Depends(partner_only),
+    db: AsyncSession = Depends(get_session),
+) -> SendDealOut:
+    await _own_profile(db, partner)
+    deal = await _shareable_deal(db, partner, deal_id)
+    invite = await issue_invite(db, partner, payload.email, Role.investor, deal=deal, note=payload.note)
+    db.add(
+        DealRecommendation(
+            partner_id=partner.id,
+            deal_id=deal.id,
+            kind=RecommendationKind.send,
+            recipient_email=invite.email,
+            invite_id=invite.id,
+            note=payload.note,
+        )
+    )
+    await db.commit()
+    return SendDealOut(email=invite.email, expires_at=invite.expires_at)

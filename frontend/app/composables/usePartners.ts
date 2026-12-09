@@ -116,6 +116,15 @@ export function validationFields(error: unknown, messages: Record<string, string
   return fields
 }
 
+export interface RecommendTarget {
+  id: string
+  name: string
+  email: string
+  /** False when the investor's requirements hide this deal from them. */
+  eligible: boolean
+  recommended_at: string | null
+}
+
 export function landingUrl(slug: string): string {
   return `${window.location.origin}/s/${slug}`
 }
@@ -147,6 +156,15 @@ export function usePartners() {
     updateInvestorRequirements: (investorId: string, body: Partial<InvestorRequirements>) =>
       api<LinkedInvestor>(`/me/investors/${encodeURIComponent(investorId)}/requirements`, { method: 'PATCH', body }),
     myRequirements: () => api<MyRequirements>('/me/requirements'),
+    recommendTargets: (dealId: string) =>
+      api<{ investors: RecommendTarget[] }>(`/me/deals/${encodeURIComponent(dealId)}/recommendations`),
+    recommendDeal: (dealId: string, body: { investor_id: string; note: string }) =>
+      api<{ investor_id: string; note: string; created_at: string }>(
+        `/me/deals/${encodeURIComponent(dealId)}/recommendations`,
+        { method: 'POST', body },
+      ),
+    sendDeal: (dealId: string, body: { email: string; note: string }) =>
+      api<{ email: string; expires_at: string }>(`/me/deals/${encodeURIComponent(dealId)}/sends`, { method: 'POST', body }),
     updateSlug: (userId: string, slug: string) =>
       api<PartnerRow>(`/partners/${encodeURIComponent(userId)}`, { method: 'PATCH', body: { slug } }),
   }

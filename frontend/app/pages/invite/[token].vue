@@ -7,6 +7,8 @@ interface InvitePreview {
   email: string
   role: Role
   invited_by_name: string
+  /** The deal a partner shared with this invite (feature 10). */
+  deal: { id: string; title: string } | null
 }
 
 const api = useApi()
@@ -40,7 +42,7 @@ async function accept() {
       body: { name: name.value },
     })
     setUser(user)
-    await navigateTo('/')
+    await navigateTo(invite.value?.deal ? `/deals/${invite.value.deal.id}` : '/')
   } catch (err) {
     const status = errorStatus(err)
     if (status === 404) state.value = 'invalid'
@@ -66,6 +68,10 @@ async function accept() {
         <h1 class="text-xl font-semibold text-highlighted">Join Deal Marketplace</h1>
         <p class="mt-1 text-sm text-muted">
           {{ invite.invited_by_name }} invited {{ invite.email }} to join as {{ invite.role }}.
+        </p>
+        <p v-if="invite.deal" class="mt-3 text-sm text-default">
+          {{ invite.invited_by_name }} has shared a deal with you:
+          <span class="font-medium text-highlighted">{{ invite.deal.title }}</span>
         </p>
         <form class="mt-6 space-y-4" novalidate @submit.prevent="accept">
           <UFormField label="Your name" name="name" :error="formError || undefined">

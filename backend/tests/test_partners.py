@@ -100,3 +100,24 @@ def test_operator_invite_without_cookie_is_unattributed() -> None:
 
 def test_only_investors_are_attributed() -> None:
     assert resolve_attribution(Role.partner, PARTNER, OPERATOR, Role.operator, PARTNER) is None
+
+
+def test_partner_invite_with_deal_is_recommend_send() -> None:
+    assert resolve_attribution(Role.investor, None, PARTNER, Role.partner, OTHER_PARTNER, shared_deal=True) == (
+        PARTNER,
+        AttributionSource.recommend_send,
+    )
+
+
+def test_access_request_still_wins_over_shared_deal() -> None:
+    assert resolve_attribution(Role.investor, PARTNER, OTHER_PARTNER, Role.partner, None, shared_deal=True) == (
+        PARTNER,
+        AttributionSource.landing_page,
+    )
+
+
+def test_operator_invite_with_deal_uses_cookie() -> None:
+    assert resolve_attribution(Role.investor, None, OPERATOR, Role.operator, PARTNER, shared_deal=True) == (
+        PARTNER,
+        AttributionSource.landing_page,
+    )

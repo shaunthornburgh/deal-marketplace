@@ -38,6 +38,13 @@ export interface DealReservation {
   reserved_by: { id: string; name: string; email: string } | null
 }
 
+/** Present only for the investor a partner recommended or sent the deal to (feature 10). */
+export interface DealRecommendation {
+  partner_name: string
+  note: string
+  created_at: string
+}
+
 export interface Deal {
   id: string
   title: string
@@ -50,6 +57,7 @@ export interface Deal {
   source_reference: string | null
   photos: DealPhoto[]
   reservation: DealReservation | null
+  recommendation: DealRecommendation | null
   created_at: string
   updated_at: string
 }

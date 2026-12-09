@@ -54,7 +54,7 @@ All access is invite-only; there is no anonymous or self-serve tier.
 ### Post-MVP
 
 15. **Full purchase flow** - complete Stripe payment and mark Sold.
-16. **Email notifications** - reservation expiry, new matching deals, recommended deals.
+16. **Email notifications** - reservation expiry, new matching deals, recommended deals (the email to a linked investor on Recommend shipped early, in feature 10).
 17. **Sourcer-uploaded deals** - sourcers propose their own candidates.
 
 ## Data model
@@ -127,10 +127,11 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 - One row per first-touch anonymous visit to `/s/{slug}`; `AccessRequest.channel` (same enum, nullable = direct) records the channel of each request.
 - Together they feed the partner's invite funnel (visits, requests, joined) by channel.
 
-### InviteActivity / Recommendation
+### DealRecommendation (feature 10)
 
-- `partner_id` (fk User), `deal_id` (fk Deal, nullable), `recipient_user_id` (fk User, nullable) or `recipient_email` (str)
-- `kind` (recommend | send), `created_at` - feature 10; invite link, QR and share activity lives in `landing_visits`
+- Table `deal_recommendations`: `partner_id` (fk User), `deal_id` (fk Deal), `kind` (`recommend` | `send`), `investor_id` (fk User, nullable), `recipient_email` (str, nullable), `invite_id` (fk Invite, nullable), `note` (text, up to 500 chars), `created_at`
+- One per investor per deal (unique `deal_id, investor_id`). `recommend` targets a linked investor who can see the deal; `send` emails a non-user an investor invite naming the deal (`Invite.deal_id`), and gets `investor_id` when it is accepted (attribution source `recommend_send`).
+- Investors see their recommendations in-app (a "Recommended for you" section and a badge) and get an email on Recommend that names the deal, quotes the note and links to it. Invite link, QR and share activity lives in `landing_visits`.
 
 ### FeeRecord
 
@@ -197,5 +198,4 @@ Clean, professional, investor-focused. Light theme by default with a dark-mode t
 - **Re-analysis is a "job" to scout-api** with no workers in MVP. Sync call, or async with a callback/poll? scout-api contract is not described.
 - **Attribution rules**: which partner wins if an investor touches several partners, and does the attribution cookie expire?
 - **Operator-invited investors** see all deals; can a partner later be attributed to them?
-- **Feature 10 sends email**, but no email provider is in the stack.
 - **Photo storage** (where uploaded deal photos live) is not specified.

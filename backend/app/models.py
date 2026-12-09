@@ -66,6 +66,8 @@ class Invite(Base):
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     accepted_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     access_request_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("access_requests.id"))
+    # The deal a partner shared through this invite (feature 10).
+    deal_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("deals.id", ondelete="SET NULL"))
 
     invited_by: Mapped[User] = relationship(foreign_keys=[invited_by_id], lazy="joined")
 
@@ -307,3 +309,34 @@ class Reservation(Base):
     stripe_payment_intent_id: Mapped[str | None] = mapped_column(String(255), unique=True)
 
     investor: Mapped[User] = relationship(lazy="joined")
+
+
+class RecommendationKind(str, enum.Enum):
+    recommend = "recommend"
+    send = "send"
+
+
+class DealRecommendation(Base):
+    """A partner recommending a deal to a linked investor, or emailing it to a non-user (feature 10)."""
+
+    __tablename__ = "deal_recommendations"
+    __table_args__ = (
+        # An investor has one partner, so this is one recommendation per investor per deal.
+        Index(
+            "uq_deal_recommendations_deal_investor",
+            "deal_id",
+            "investor_id",
+            unique=True,
+            postgresql_where=text("investor_id IS NOT NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    partner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    deal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("deals.id", ondelete="CASCADE"))
+    kind: Mapped[RecommendationKind] = mapped_column(Enum(RecommendationKind, name="recommendation_kind"))
+    investor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    recipient_email: Mapped[str | None] = mapped_column(String(320))
+    invite_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("invites.id", ondelete="SET NULL"))
+    note: Mapped[str] = mapped_column(Text, server_default="")
+    created_at: Mapped[datetime] = _created_at()

@@ -64,16 +64,23 @@ async def viewer_criteria(db: AsyncSession, user: User) -> list[PartnerCriteria]
     if profile is None:
         logger.warning("Partner %s has no profile; showing no deals to %s", partner_id, user.id)
         return [NO_DEALS]
+    if user.role == Role.partner:
+        return [PartnerCriteria.model_validate(profile)]
+    return investor_criteria(profile, await db.get(InvestorRequirements, user.id))
+
+
+def investor_criteria(
+    profile: PartnerProfile, requirements: InvestorRequirements | None
+) -> list[PartnerCriteria]:
+    """A linked investor's criteria: their partner's, narrowed by their own requirements when set."""
     criteria = [PartnerCriteria.model_validate(profile)]
-    if user.role == Role.investor:
-        # Requirements can only narrow: they are an extra entry that must also match.
-        requirements = await db.get(InvestorRequirements, user.id)
-        if requirements is not None:
-            criteria.append(
-                PartnerCriteria(
-                    property_type_tags=requirements.property_type_tags,
-                    locations=requirements.locations,
-                    uk_wide=False,
-                )
+    # Requirements can only narrow: they are an extra entry that must also match.
+    if requirements is not None:
+        criteria.append(
+            PartnerCriteria(
+                property_type_tags=requirements.property_type_tags,
+                locations=requirements.locations,
+                uk_wide=False,
             )
+        )
     return criteria

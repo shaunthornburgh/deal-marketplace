@@ -22,6 +22,7 @@ from app.deals import (
 )
 from app.deps import get_current_user, require_roles
 from app.models import Deal, DealPhoto, DealStatus, Role, User
+from app.recommendations import recommendations_for
 from app.reservations import expire_due
 from app.schemas import (
     DealFilters,
@@ -29,6 +30,7 @@ from app.schemas import (
     DealOut,
     DealPatch,
     DealPhotoOut,
+    DealRecommendationOut,
     DealReservationOut,
     ReserverOut,
 )
@@ -58,7 +60,7 @@ def _reservation_out(deal: Deal, viewer: User) -> DealReservationOut | None:
     )
 
 
-def to_deal_out(deal: Deal, viewer: User) -> DealOut:
+def to_deal_out(deal: Deal, viewer: User, recommendation: DealRecommendationOut | None = None) -> DealOut:
     include_source = viewer.role == Role.operator
     return DealOut(
         id=deal.id,
@@ -79,6 +81,7 @@ def to_deal_out(deal: Deal, viewer: User) -> DealOut:
             for photo in deal.photos
         ],
         reservation=_reservation_out(deal, viewer),
+        recommendation=recommendation,
         created_at=deal.created_at,
         updated_at=deal.updated_at,
     )
@@ -113,8 +116,9 @@ async def list_deals(
     )
     await expire_due(db)
     criteria = await viewer_criteria(db, user)
+    recommended = await recommendations_for(db, user)
     return [
-        to_deal_out(deal, user)
+        to_deal_out(deal, user, recommended.get(deal.id))
         for deal in await db.scalars(query)
         if criteria is None or deal_visible(criteria, deal)
     ]
@@ -128,7 +132,8 @@ async def get_deal(
 ) -> DealOut:
     await expire_due(db)
     deal = await get_visible_deal_or_404(db, deal_id, user)
-    return to_deal_out(deal, user)
+    recommended = await recommendations_for(db, user, [deal.id])
+    return to_deal_out(deal, user, recommended.get(deal.id))
 
 
 @router.post("", status_code=201, response_model=DealOut)
