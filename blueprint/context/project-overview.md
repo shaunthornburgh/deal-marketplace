@@ -1,6 +1,6 @@
 # Deal Marketplace - Project Overview
 
-<!-- blueprint:source-hash c65e0a7030023500c2c6629d6164d2f47aff1e29b444dc67d287ac5b825d90ef -->
+<!-- blueprint:source-hash c3d49961ac989ae5495d9a95e166ea219351834ff40dc7b6816b5db267fb9129 -->
 
 > Invite-only marketplace where an operator publishes analysed UK development and residential property deals, partners sell them to their own investors with automatic attribution, and investors reserve deals with a 72-hour Stripe deposit.
 
@@ -48,14 +48,17 @@ All access is invite-only; there is no anonymous or self-serve tier.
 10. **Partner recommend / send deal** - recommend to linked investors; emailed personalised link to non-users, with attribution.
 11. **Operator direct share** - operator shares/sells any deal directly; 2% fee recorded.
 12. **Sourcer dashboard** - referred buyers, attributed deals, fee-share summary, invite section. Built before feature 11 without the fee-share summary, which arrives with feature 11's fee records.
-13. **Re-analysis workflow** - operator updates price, deal marked "Needs re-analysis", job sent to scout-api, updated analysis stored.
-14. **Operator publish flow** - push or import a qualified deal from the sourcing side.
+13. **Agent publish flow** - the Grok bot agents that publish to Trello today push qualified deals in through an endpoint authenticated by a shared API key in a request header. The payload matches the Trello card: title, price, property types, location/outcode, photo URLs, analysis summary and source reference. Photo URLs are downloaded into the app's photo storage; yield is optional and left empty when not sent. The operator can still create deals manually.
+14. **Re-analysis workflow** - operator updates price, deal marked "Needs re-analysis", job sent to scout-api, updated analysis stored.
+15. **Operator publish flow** - a later operator import of deals from scout-api, separate from the agent push in 13.
 
 ### Post-MVP
 
-15. **Full purchase flow** - complete Stripe payment and mark Sold.
-16. **Email notifications** - reservation expiry, new matching deals, recommended deals (the email to a linked investor on Recommend shipped early, in feature 10).
-17. **Sourcer-uploaded deals** - sourcers propose their own candidates.
+21. **Full purchase flow** - complete Stripe payment and mark Sold.
+22. **Email notifications** - reservation expiry, new matching deals, recommended deals (the email to a linked investor on Recommend shipped early, in feature 10).
+23. **Sourcer-uploaded deals** - sourcers propose their own candidates.
+
+> Renumbered 2026-12-08: re-analysis was 13, operator publish was 14, and post-MVP 21-23 were 15-17. Archived specs before this date use the old numbers.
 
 ## Data model
 
@@ -82,12 +85,14 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 
 ### Deal
 
-- `id` (uuid), `title` (str), `price_pence` (int), `yield_pct` (decimal)
+- `id` (uuid), `title` (str), `price_pence` (int), `yield_pct` (decimal; nullable for agent-pushed deals from feature 13, which may omit it)
 - `photos` (list of URLs), `analysis_summary` (text) - current analysis
-- `status` (enum: `available` | `reserved` | `sold`; plus a "needs re-analysis" flag from feature 13)
+- `status` (enum: `available` | `reserved` | `sold`; plus a "needs re-analysis" flag from feature 14)
 - `property_type_tags` (list of str)
 - `outcode` (str); no coordinates
-- `source_reference` (str) - id in scout-api / sourcing side
+- `source_reference` (str) - id in scout-api / sourcing side; agent-pushed deals (feature 13) send it in the payload; unique among agent deals
+- `origin` (enum: `manual` | `agent`, default `manual`) - from feature 13
+- `created_by_id` (fk User; null only for `agent` deals)
 - `created_at`, `updated_at`
 
 > Status machine: Available -> Reserved -> Sold, or Reserved -> Available on release/expiry. Locked by feature 5.
@@ -150,6 +155,7 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 - **PostgreSQL 16** - primary database (Alembic migrations)
 - **Stripe** - reservation deposits now, full purchase post-MVP
 - **scout-api** (existing, internal) - re-analysis jobs and deal data only
+- **Grok bot agents** (feature 13) - `POST /agent/deals` with the shared key in `X-API-Key` (`AGENT_API_KEY`); creates an available deal, downloads its photo URLs, and answers 409 for a repeated `source_reference`
 - **Docker Compose** - local dev stack
 - **Auth** - invite-only. > TODO: custom or library not decided.
 
@@ -189,10 +195,10 @@ Clean, professional, investor-focused. Light theme by default with a dark-mode t
 - **Empty investor requirements:** does an investor with no requirements set see all of their partner's matches (no narrowing), or nothing?
 - **Build order IDs:** features 18 and 19 are built after 7 and before 8. Their numbers are new IDs, not their position.
 - **Feature 7 still points at `prototypes/`:** the build-plan line says the Stitch mockups are in `prototypes/`, but they now live in `blueprint/reference/` (as 7a-7c say).
-- **Appraisal data:** the appraisal mockup shows financials and comparables the Deal model lacks. 7c uses existing fields only; richer analysis may arrive with re-analysis (feature 13).
+- **Appraisal data:** the appraisal mockup shows financials and comparables the Deal model lacks. 7c uses existing fields only; richer analysis may arrive with re-analysis (feature 14).
 - **Feature 1 includes scaffolding**, which is already done. Consider narrowing it to "Auth skeleton".
 - **"Public list" in feature 2** conflicts with invite-only access. Presumably means visible to signed-in users.
-- **Fees vs Sold status:** features 11 and 12 record and summarise fees, but marking a deal Sold only arrives with post-MVP feature 15. What triggers a FeeRecord in the MVP (operator marking a deal sold manually)?
+- **Fees vs Sold status:** features 11 and 12 record and summarise fees, but marking a deal Sold only arrives with post-MVP feature 21. What triggers a FeeRecord in the MVP (operator marking a deal sold manually)?
 - **Plan section 1 says investors can "buy outright"**, but the full purchase flow is post-MVP.
 - **Re-analysis is a "job" to scout-api** with no workers in MVP. Sync call, or async with a callback/poll? scout-api contract is not described.
 - **Attribution rules**: which partner wins if an investor touches several partners, and does the attribution cookie expire?

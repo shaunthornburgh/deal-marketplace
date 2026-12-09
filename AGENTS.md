@@ -110,6 +110,21 @@ Stripe (test mode) for reservation deposits:
 - Run `docker compose up -d backend` to load the new environment.
 - Without keys, Reserve answers "Payments aren't set up yet" and no reservation is made.
 
+Agent push (the Grok bot agents publish deals in):
+
+- Set `AGENT_API_KEY` in `.env` to a long random value (for example `openssl rand -hex 32`), then
+  run `docker compose up -d backend`. Without it, `POST /agent/deals` answers 503 `agents_not_configured`.
+- Sample push (photo URLs must be public `http(s)` images; yield is optional):
+
+  ```sh
+  curl -X POST localhost:8000/agent/deals -H "X-API-Key: $AGENT_API_KEY" -H "content-type: application/json" \
+    -d '{"title":"Mill Lane site","price_pence":25000000,"property_types":["Consented Sites"],"outcode":"M4",
+         "analysis_summary":"...","source_reference":"TRELLO-123","photo_urls":["https://example.com/a.jpg"]}'
+  ```
+
+- Answers 201 `{deal_id, url}`; 409 `duplicate_source_reference` with the existing `deal_id`;
+  422 `photo_failed` with the failing `index`, `url` and `reason` (nothing is created).
+
 Frontend (`frontend/`, npm, run inside the folder or the `frontend` container):
 
 - Dev server: `npm run dev`

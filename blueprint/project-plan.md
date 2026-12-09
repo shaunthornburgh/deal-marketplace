@@ -29,7 +29,8 @@ UK development and residential property deals (consented sites, permitted develo
   - Deposit: a fixed £1,000 card hold placed through Stripe Checkout. Captured when the deal is sold; voided on cancel, release or expiry (no refunds needed). Clicking Reserve holds the deal for 35 minutes while the investor pays; the 72-hour window starts once Stripe confirms the hold.
 - Sourcer dashboard (referred buyers, attributed deals, fee summary, invite activity)
 - Re-analysis workflow: operator updates price → job to existing scout-api → updated analysis returned
-- Operator publish/import flow from the sourcing side
+- Agent publish flow: the Grok bot agents that currently publish deals to Trello push qualified deals into the marketplace through an endpoint authenticated with a shared API key in a request header. The payload matches the Trello card data: title, price, property types, location/outcode, photo URLs, analysis summary and source reference. Photos arrive as URLs and are downloaded into the app's photo storage. Yield is optional for agent-pushed deals and left empty when not provided. The operator can still create deals manually.
+- Operator publish/import flow from the sourcing side: a later operator import from scout-api (separate from the agent push)
 
 ## 4. Data - What are we storing?
 
@@ -51,6 +52,7 @@ UK development and residential property deals (consented sites, permitted develo
 - Payments: Stripe (deposits now, full purchase later)
 - Auth: invite-only (custom or library TBD)
 - Integration: existing scout-api (re-analysis jobs and deal data only)
+- Integration: Grok bot agents push deals in (shared API key in a header)
 - Deployment: Docker Compose locally; production host TBD
 
 ## 6. Monetize - How will this make money?

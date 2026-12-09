@@ -45,16 +45,19 @@ export interface DealRecommendation {
   created_at: string
 }
 
+export type DealOrigin = 'manual' | 'agent'
+
 export interface Deal {
   id: string
   title: string
   price_pence: number
-  yield_pct: string
+  yield_pct: string | null
   analysis_summary: string
   status: DealStatus
   property_type_tags: PropertyType[]
   outcode: string
   source_reference: string | null
+  origin: DealOrigin
   photos: DealPhoto[]
   reservation: DealReservation | null
   recommendation: DealRecommendation | null
@@ -145,6 +148,7 @@ const FIELD_MESSAGES: Record<string, string> = {
 
 interface ValidationIssue {
   loc: (string | number)[]
+  type?: string
 }
 
 /** Map a FastAPI 422 body to form field messages. Model-level errors land on the form. */
@@ -155,7 +159,9 @@ export function dealFieldErrors(error: unknown): Record<string, string> {
   for (const issue of detail as ValidationIssue[]) {
     const raw = String(issue.loc[1] ?? 'form')
     const field = raw === 'price_pence' ? 'price' : raw
-    errors[field] = FIELD_MESSAGES[field] ?? 'Check this value.'
+    errors[field] = issue.type === 'duplicate_source_reference'
+      ? 'Another agent deal already uses this source reference.'
+      : FIELD_MESSAGES[field] ?? 'Check this value.'
   }
   return errors
 }

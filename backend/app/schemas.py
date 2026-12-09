@@ -15,11 +15,12 @@ from pydantic import (
     model_validator,
 )
 
-from app.deals import PROPERTY_TYPES
+from app.deals import MAX_PHOTOS_PER_DEAL, PROPERTY_TYPES
 from app.geo import position
 from app.models import (
     AccessRequestStatus,
     AttributionSource,
+    DealOrigin,
     DealStatus,
     InviteChannel,
     RecommendationKind,
@@ -203,7 +204,8 @@ class DealOut(BaseModel):
     id: uuid.UUID
     title: str
     price_pence: int
-    yield_pct: Decimal
+    yield_pct: Decimal | None
+    origin: DealOrigin
     analysis_summary: str
     status: DealStatus
     property_type_tags: list[str]
@@ -565,3 +567,33 @@ class DashboardOut(BaseModel):
     recommendations: DashboardRecommendationsOut
     referred_buyers: DashboardBuyersOut
     attributed_deals: DashboardDealsOut
+
+
+# Feature 13: agent publish flow.
+
+
+def _agent_property_types(value: object) -> object:
+    """Accept the slugs or their display names ("Consented Sites"), case-insensitively."""
+    if not isinstance(value, list):
+        return value
+    return [re.sub(r"[\s_-]+", "-", item.strip().lower()) if isinstance(item, str) else item for item in value]
+
+
+class AgentDealIn(BaseModel):
+    title: Title
+    price_pence: PricePence
+    yield_pct: YieldPct | None = None
+    property_types: Annotated[list[str], BeforeValidator(_agent_property_types), AfterValidator(_normalise_tags)]
+    outcode: Outcode
+    analysis_summary: Summary = ""
+    source_reference: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    photo_urls: Annotated[
+        list[Annotated[str, StringConstraints(max_length=2000)]], Field(max_length=MAX_PHOTOS_PER_DEAL)
+    ] = []
+
+    model_config = {"extra": "forbid"}
+
+
+class AgentDealOut(BaseModel):
+    deal_id: uuid.UUID
+    url: str

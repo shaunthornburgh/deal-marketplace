@@ -101,18 +101,33 @@ class DealStatus(str, enum.Enum):
     sold = "sold"
 
 
+class DealOrigin(str, enum.Enum):
+    manual = "manual"
+    agent = "agent"
+
+
 class Deal(Base):
     __tablename__ = "deals"
     __table_args__ = (
         CheckConstraint("price_pence >= 1", name="ck_deals_price_positive"),
         CheckConstraint("yield_pct >= 0 AND yield_pct <= 100", name="ck_deals_yield_range"),
         CheckConstraint("cardinality(property_type_tags) > 0", name="ck_deals_tags_not_empty"),
+        # Agents have no user account; every manually created deal keeps its creator.
+        CheckConstraint("origin = 'agent' OR created_by_id IS NOT NULL", name="ck_deals_creator_unless_agent"),
+        # Agent pushes are keyed by their sourcing reference, so retries can't duplicate a deal.
+        Index(
+            "uq_deals_agent_source_reference",
+            "source_reference",
+            unique=True,
+            postgresql_where=text("origin = 'agent'"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
     title: Mapped[str] = mapped_column(String(200))
     price_pence: Mapped[int] = mapped_column(BigInteger)
-    yield_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    # Null only for agent-pushed deals that sent no yield (feature 13).
+    yield_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     analysis_summary: Mapped[str] = mapped_column(Text, server_default="")
     status: Mapped[DealStatus] = mapped_column(
         Enum(DealStatus, name="deal_status"), server_default=DealStatus.available.value
@@ -120,7 +135,10 @@ class Deal(Base):
     property_type_tags: Mapped[list[str]] = mapped_column(ARRAY(String(32)))
     outcode: Mapped[str] = mapped_column(String(4), index=True)
     source_reference: Mapped[str | None] = mapped_column(String(100))
-    created_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    origin: Mapped[DealOrigin] = mapped_column(
+        Enum(DealOrigin, name="deal_origin"), server_default=DealOrigin.manual.value
+    )
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = _created_at()
 

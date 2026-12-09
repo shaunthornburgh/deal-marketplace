@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
@@ -67,6 +68,7 @@ def to_deal_out(deal: Deal, viewer: User, recommendation: DealRecommendationOut 
         title=deal.title,
         price_pence=deal.price_pence,
         yield_pct=deal.yield_pct,
+        origin=deal.origin,
         analysis_summary=deal.analysis_summary,
         status=deal.status,
         property_type_tags=deal.property_type_tags,
@@ -162,7 +164,17 @@ async def update_deal(
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(deal, field, value)
     deal.updated_at = func.now()
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as err:
+        await db.rollback()
+        if "uq_deals_agent_source_reference" not in str(err.orig):
+            raise
+        # Only agent deals have unique source references (F-29); answer as a field error.
+        raise HTTPException(
+            status_code=422,
+            detail=[{"loc": ["body", "source_reference"], "msg": "Another agent deal uses this source reference.", "type": "duplicate_source_reference"}],
+        ) from None
     await db.refresh(deal)
     await db.refresh(deal, ["active_reservation", "photos"])
     return to_deal_out(deal, operator)

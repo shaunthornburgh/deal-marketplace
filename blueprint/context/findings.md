@@ -118,3 +118,11 @@
 **Why it matters:** The spec's Step 1 Done-when says the tests show only completed reservations count as attributed deals, "not pending, active, released, cancelled, expired or abandoned". `test_only_completed_sales_are_attributed` creates released, cancelled, expired, abandoned and active rows, but no `pending` one. The query filters on `status == completed` (backend/app/routers/partners.py:480), so the code is correct by reading. But a regression that widened the filter to the deal-holding statuses (`pending`, `active`) or to "not released/cancelled/expired" would only be partly caught. This is a coverage gap against the spec's checklist, not a defect.
 **Suggested fix:** Add a third linked investor with a `pending` reservation on another deal (one pending-or-active per investor) and keep the `total == 2` assertion. No current requirement is lost.
 **Resolution:**
+
+### F-31 [P3] open - No test covers a yield-less deal through the deal API or the min-yield filter
+
+**File:** backend/tests/api/test_agent_api.py:100
+**Found:** 2026-12-09 by /audit independent (scope: current; lenses: quality, security, performance, tests)
+**Why it matters:** The spec's In scope says the min-yield filter excludes deals with no yield, and that the list and detail show such deals with "Yield not provided". `test_yield_is_optional` checks only the stored row. No test sends a null-yield deal through `GET /deals` or `GET /deals/{id}` (where `DealOut.yield_pct` became `Decimal | None`), or through `min_yield`. The code is correct: a throwaway probe in the container's `/tmp` showed the list and detail return `yield_pct: null`, and `min_yield=0` returns 0 deals because SQL `>=` drops NULL (backend/app/deals.py:32). But a regression that coalesced null yields into the filter, or made `yield_pct` required on output again, would pass the suite. This is a coverage gap, not a defect.
+**Suggested fix:** Extend `test_yield_is_optional` (or add one test): as the operator, assert the deal appears in `GET /deals` with `yield_pct` null, and that `GET /deals?min_yield=0` leaves it out. No current requirement is lost.
+**Resolution:**

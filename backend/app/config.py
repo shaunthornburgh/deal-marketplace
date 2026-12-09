@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     upload_dir: str = "/data/uploads"
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
+    # Shared key the Grok agents send in X-API-Key (feature 13). Empty disables the endpoint.
+    agent_api_key: str = ""
 
 
 settings = Settings()

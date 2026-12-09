@@ -2,7 +2,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import access_requests, auth, deals, invites, landing, partners, reservations, stripe_webhook
+from app.routers import (
+    access_requests,
+    agent,
+    auth,
+    deals,
+    invites,
+    landing,
+    partners,
+    reservations,
+    stripe_webhook,
+)
 from app.upload_limit import PhotoUploadLimitMiddleware
 
 app = FastAPI(title="Deal Marketplace API")
@@ -25,6 +35,7 @@ app.include_router(landing.router)
 app.include_router(access_requests.router)
 app.include_router(partners.router)
 app.include_router(stripe_webhook.router)
+app.include_router(agent.router)
 
 
 @app.get("/health")

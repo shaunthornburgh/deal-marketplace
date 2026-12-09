@@ -36,11 +36,12 @@ Start with your first real slice of functionality.
 - [x] 10. **Partner recommend / send deal** — Recommend to linked investors; send personalised link (email) to non-users with attribution
 - [ ] 11. **Operator direct share** — Operator can share/sell any deal directly (2% fee recorded)
 - [x] 12. **Sourcer dashboard** — Referred buyers, attributed deals, fee-share summary + invite section
-- [ ] 13. **Re-analysis workflow** — Operator updates price, marks “Needs re-analysis”, pushes to scout-api, receives updated analysis
-- [ ] 14. **Operator publish flow** — Push or import a qualified deal from the sourcing side
+- [x] 13. **Agent publish flow** — Authenticated endpoint so agents can push a qualified deal into the marketplace (same data they currently send to Trello). Creates the deal with title, price, types, location, photos and analysis summary. Operator can still create deals manually.
+- [ ] 14. **Re-analysis workflow** — Operator updates price, marks “Needs re-analysis”, pushes to scout-api, receives updated analysis
+- [ ] 15. **Operator publish flow** — Push or import a qualified deal from the sourcing side
 
 ## Post-MVP
 
-- [ ] 15. **Full purchase flow** — Complete Stripe payment and mark Sold
-- [ ] 16. **Email notifications** — Reservation expiry, new deals matching specialisation, recommended deals
-- [ ] 17. **Sourcer-uploaded deals** — Let sourcers propose their own candidates
+- [ ] 21. **Full purchase flow** — Complete Stripe payment and mark Sold
+- [ ] 22. **Email notifications** — Reservation expiry, new deals matching specialisation, recommended deals
+- [ ] 23. **Sourcer-uploaded deals** — Let sourcers propose their own candidates

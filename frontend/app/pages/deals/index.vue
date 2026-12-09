@@ -187,7 +187,8 @@ function clearFilters() {
                       </div>
                       <div>
                         <dt class="text-xs text-muted">Yield</dt>
-                        <dd class="font-semibold text-primary tabular-nums">{{ deal.yield_pct }}%</dd>
+                        <dd v-if="deal.yield_pct !== null" class="font-semibold text-primary tabular-nums">{{ deal.yield_pct }}%</dd>
+                        <dd v-else class="text-muted">Yield not provided</dd>
                       </div>
                     </dl>
 

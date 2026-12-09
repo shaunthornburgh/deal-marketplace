@@ -27,6 +27,7 @@ services:
       UPLOAD_DIR: /data/uploads
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      AGENT_API_KEY: ${AGENT_API_KEY:-}
     volumes:
       - ./backend:/app
       - uploads:/data/uploads

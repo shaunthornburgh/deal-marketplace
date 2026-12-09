@@ -84,7 +84,10 @@ async function confirmDelete() {
         <div class="flex flex-col gap-4 lg:col-span-7">
           <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-muted tabular-nums">
             <p>{{ deal.outcode }}</p>
-            <p v-if="isOperator && deal.source_reference">Ref {{ deal.source_reference }}</p>
+            <p v-if="isOperator && (deal.source_reference || deal.origin === 'agent')">
+              <span v-if="deal.source_reference">Ref {{ deal.source_reference }}</span>
+              <span v-if="deal.origin === 'agent'"><span v-if="deal.source_reference" aria-hidden="true"> · </span>Added by agent</span>
+            </p>
           </div>
 
           <div class="flex flex-wrap items-start justify-between gap-4">
@@ -140,7 +143,8 @@ async function confirmDelete() {
         <UCard>
           <dl>
             <dt class="text-sm text-muted">Yield</dt>
-            <dd class="mt-1 text-2xl font-semibold text-primary tabular-nums">{{ deal.yield_pct }}%</dd>
+            <dd v-if="deal.yield_pct !== null" class="mt-1 text-2xl font-semibold text-primary tabular-nums">{{ deal.yield_pct }}%</dd>
+            <dd v-else class="mt-1 text-base text-muted">Yield not provided</dd>
           </dl>
         </UCard>
         <UCard>
