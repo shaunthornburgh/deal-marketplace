@@ -14,8 +14,14 @@ class Settings(BaseSettings):
     upload_dir: str = "/data/uploads"
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
-    # Shared key the Grok agents send in X-API-Key (feature 13). Empty disables the endpoint.
     agent_api_key: str = ""
+
+    def model_post_init(self, __context):
+        # Laravel Cloud injects postgresql:// — rewrite it for asyncpg
+        if self.database_url.startswith("postgresql://"):
+            self.database_url = self.database_url.replace(
+                "postgresql://", "postgresql+asyncpg://", 1
+            )
 
 
 settings = Settings()
