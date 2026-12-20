@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { PROPERTY_TYPE_ITEMS, STATUS_BADGES, propertyTypeLabel, formatPrice, formatTimeLeft, timeUntil, type Deal, type DealQuery } from '~/composables/useDeals'
+import { PD_SUBTYPE_ITEMS, PERMITTED_DEVELOPMENT, PROPERTY_TYPE_ITEMS, STATUS_BADGES, typeBadgeLabel, formatPrice, formatTimeLeft, timeUntil, type Deal, type DealQuery } from '~/composables/useDeals'
 
-const FILTER_KEYS = ['property_type', 'min_price', 'max_price', 'min_yield', 'status', 'outcode'] as const
+const FILTER_KEYS = ['property_type', 'pd_subtype', 'min_price', 'max_price', 'min_yield', 'status', 'outcode'] as const
 type FilterKey = (typeof FILTER_KEYS)[number]
 
 const route = useRoute()
@@ -56,6 +56,8 @@ const groups = computed(() => {
 
 function applyFilters() {
   // Number inputs bound with v-model hold numbers, so stringify before trimming.
+  // A PD subtype filter only applies while the type filter is Permitted Development.
+  if (form.property_type !== PERMITTED_DEVELOPMENT) form.pd_subtype = ''
   const entries = FILTER_KEYS.map((key) => [key, String(form[key] ?? '').trim()] as const)
   const query = Object.fromEntries(entries.filter(([, value]) => value !== ''))
   navigateTo({ path: '/deals', query })
@@ -70,7 +72,8 @@ const STATUS_ITEMS = [
   { label: 'Reserved', value: 'reserved' },
   { label: 'Sold', value: 'sold' },
 ]
-function anySelect(key: 'property_type' | 'status') {
+const SUBTYPE_ITEMS = [{ label: 'Any', value: ANY }, ...PD_SUBTYPE_ITEMS]
+function anySelect(key: 'property_type' | 'pd_subtype' | 'status') {
   return computed({
     get: () => (String(form[key] ?? '') || ANY),
     set: (value: string) => {
@@ -79,6 +82,7 @@ function anySelect(key: 'property_type' | 'status') {
   })
 }
 const typeModel = anySelect('property_type')
+const subtypeModel = anySelect('pd_subtype')
 const statusModel = anySelect('status')
 
 function clearFilters() {
@@ -99,6 +103,9 @@ function clearFilters() {
       <form class="grid gap-4 sm:grid-cols-3 lg:grid-cols-6" @submit.prevent="applyFilters">
         <UFormField label="Property type" name="property_type">
           <USelect v-model="typeModel" :items="TYPE_ITEMS" class="w-full" :ui="{ content: 'min-w-fit' }" />
+        </UFormField>
+        <UFormField v-if="form.property_type === PERMITTED_DEVELOPMENT" label="PD subtype" name="pd_subtype">
+          <USelect v-model="subtypeModel" :items="SUBTYPE_ITEMS" class="w-full" :ui="{ content: 'min-w-fit' }" />
         </UFormField>
         <UFormField label="Min price (£)" name="min_price">
           <UInput v-model="form.min_price" type="number" :min="0" :step="1" class="w-full" />
@@ -160,7 +167,7 @@ function clearFilters() {
                       <UBadge :color="STATUS_BADGES[deal.status]" variant="solid" :label="deal.status" />
                       <ul class="flex flex-wrap gap-1" aria-label="Property types">
                         <li v-for="tag in deal.property_type_tags" :key="tag">
-                          <UBadge color="neutral" variant="outline" class="bg-default" :label="propertyTypeLabel(tag)" />
+                          <UBadge color="neutral" variant="outline" class="bg-default" :label="typeBadgeLabel(tag, deal.pd_subtype)" />
                         </li>
                       </ul>
                     </div>

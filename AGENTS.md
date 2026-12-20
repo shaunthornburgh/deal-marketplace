@@ -122,6 +122,9 @@ Agent push (the Grok bot agents publish deals in):
          "analysis_summary":"...","source_reference":"TRELLO-123","photo_urls":["https://example.com/a.jpg"]}'
   ```
 
+- Optional `pd_subtype` for Permitted Development deals: `shops-with-uppers`, `office-blocks` or
+  `other-class-e` (display names such as "Office blocks" also work). Sending it without Permitted
+  Development is a 422.
 - Answers 201 `{deal_id, url}`; 409 `duplicate_source_reference` with the existing `deal_id`;
   422 `photo_failed` with the failing `index`, `url` and `reason` (nothing is created).
 

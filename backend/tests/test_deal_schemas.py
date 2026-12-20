@@ -11,11 +11,16 @@ VALID = {
     "yield_pct": "6.5",
     "property_type_tags": ["permitted-development", "consented-sites", "permitted-development"],
     "outcode": " sw1a ",
+    "pd_subtype": "office-blocks",
 }
 
 
 def deal(**overrides: object) -> DealIn:
-    return DealIn(**{**VALID, **overrides})
+    body = {**VALID, **overrides}
+    # Feature 14: only Permitted Development deals carry (and need) a subtype.
+    if "permitted-development" not in body["property_type_tags"] and "pd_subtype" not in overrides:
+        del body["pd_subtype"]
+    return DealIn(**body)
 
 
 def test_valid_deal_is_normalised() -> None:

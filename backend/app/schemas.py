@@ -12,10 +12,12 @@ from pydantic import (
     EmailStr,
     Field,
     StringConstraints,
+    ValidationInfo,
+    field_validator,
     model_validator,
 )
 
-from app.deals import MAX_PHOTOS_PER_DEAL, PROPERTY_TYPES
+from app.deals import MAX_PHOTOS_PER_DEAL, PD_SUBTYPES, PERMITTED_DEVELOPMENT, PROPERTY_TYPES
 from app.geo import position
 from app.models import (
     AccessRequestStatus,
@@ -126,6 +128,17 @@ Summary = Annotated[str, Field(max_length=10_000)]
 SourceRef = Annotated[
     Annotated[str, StringConstraints(max_length=100)] | None, BeforeValidator(_blank_to_none)
 ]
+PdSubtype = Literal[PD_SUBTYPES]  # type: ignore[valid-type]
+
+
+def check_pd_subtype(tags: list[str], subtype: str | None, *, required: bool) -> str | None:
+    """A PD subtype needs the Permitted Development tag; `required` makes PD deals need one (feature 14)."""
+    has_pd = PERMITTED_DEVELOPMENT in tags
+    if subtype is not None and not has_pd:
+        raise ValueError("a PD subtype needs the Permitted Development property type")
+    if subtype is None and has_pd and required:
+        raise ValueError("choose a PD subtype for a Permitted Development deal")
+    return subtype
 
 
 class DealIn(BaseModel):
@@ -133,11 +146,20 @@ class DealIn(BaseModel):
     price_pence: PricePence
     yield_pct: YieldPct
     property_type_tags: Tags
+    # validate_default so an omitted subtype is still checked against the tags.
+    pd_subtype: Annotated[PdSubtype | None, Field(validate_default=True)] = None
     outcode: Outcode
     analysis_summary: Summary = ""
     source_reference: SourceRef = None
 
     model_config = {"extra": "forbid"}
+
+    @field_validator("pd_subtype")
+    @classmethod
+    def _pd_subtype(cls, value: str | None, info: ValidationInfo) -> str | None:
+        if "property_type_tags" not in info.data:  # The tags error is reported instead.
+            return value
+        return check_pd_subtype(info.data["property_type_tags"], value, required=True)
 
 
 class DealPatch(BaseModel):
@@ -145,6 +167,8 @@ class DealPatch(BaseModel):
     price_pence: PricePence | None = None
     yield_pct: YieldPct | None = None
     property_type_tags: Tags | None = None
+    # Checked against the merged deal in update_deal, since tags may come from the stored deal.
+    pd_subtype: PdSubtype | None = None
     outcode: Outcode | None = None
     analysis_summary: Summary | None = None
     source_reference: SourceRef = None
@@ -209,6 +233,7 @@ class DealOut(BaseModel):
     analysis_summary: str
     status: DealStatus
     property_type_tags: list[str]
+    pd_subtype: str | None
     outcode: str
     source_reference: str | None
     photos: list[DealPhotoOut]
@@ -220,6 +245,7 @@ class DealOut(BaseModel):
 
 class DealFilters(BaseModel):
     property_type: Literal[PROPERTY_TYPES] | None = None  # type: ignore[valid-type]
+    pd_subtype: PdSubtype | None = None
     min_price_pence: Annotated[int, Field(ge=0)] | None = None
     max_price_pence: Annotated[int, Field(ge=0)] | None = None
     min_yield: Annotated[Decimal, Field(ge=0, le=100)] | None = None
@@ -332,6 +358,13 @@ def _normalise_criteria_tags(value: list[str]) -> list[str]:
     return [tag for tag in PROPERTY_TYPES if tag in value]
 
 
+def _normalise_pd_subtypes(value: list[str]) -> list[str]:
+    unknown = set(value) - set(PD_SUBTYPES)
+    if unknown:
+        raise ValueError(f"unknown PD subtypes: {', '.join(sorted(unknown))}")
+    return [subtype for subtype in PD_SUBTYPES if subtype in value]
+
+
 def _normalise_location_code(raw: str) -> str:
     code = raw.strip().upper()
     if not OUTCODE_ENTRY_RE.fullmatch(code):
@@ -378,6 +411,7 @@ def _check_locations(value: list[LocationIn]) -> list[LocationIn]:
 
 
 CriteriaTags = Annotated[list[str], AfterValidator(_normalise_criteria_tags)]
+CriteriaPdSubtypes = Annotated[list[str], AfterValidator(_normalise_pd_subtypes)]
 LocationEntries = Annotated[
     list[LocationIn], BeforeValidator(_reject_long_location_lists), AfterValidator(_check_locations)
 ]
@@ -385,6 +419,8 @@ LocationEntries = Annotated[
 
 class PartnerCriteria(BaseModel):
     property_type_tags: list[str] = []
+    # Empty means every PD subtype (feature 14).
+    pd_subtypes: list[str] = []
     locations: list[Location] = []
     uk_wide: bool = False
 
@@ -393,6 +429,7 @@ class PartnerCriteria(BaseModel):
 
 class PartnerCriteriaPatch(BaseModel):
     property_type_tags: CriteriaTags | None = None
+    pd_subtypes: CriteriaPdSubtypes | None = None
     locations: LocationEntries | None = None
     uk_wide: bool | None = None
 
@@ -400,12 +437,13 @@ class PartnerCriteriaPatch(BaseModel):
 
     @model_validator(mode="after")
     def _check(self) -> Self:
-        _check_criteria_patch(self, ("property_type_tags", "locations", "uk_wide"))
+        _check_criteria_patch(self, ("property_type_tags", "pd_subtypes", "locations", "uk_wide"))
         return self
 
 
 class InvestorRequirements(BaseModel):
     property_type_tags: list[str] = []
+    pd_subtypes: list[str] = []
     locations: list[Location] = []
 
     model_config = {"from_attributes": True}
@@ -413,13 +451,14 @@ class InvestorRequirements(BaseModel):
 
 class InvestorRequirementsPatch(BaseModel):
     property_type_tags: CriteriaTags | None = None
+    pd_subtypes: CriteriaPdSubtypes | None = None
     locations: LocationEntries | None = None
 
     model_config = {"extra": "forbid"}
 
     @model_validator(mode="after")
     def _check(self) -> Self:
-        _check_criteria_patch(self, ("property_type_tags", "locations"))
+        _check_criteria_patch(self, ("property_type_tags", "pd_subtypes", "locations"))
         return self
 
 
@@ -572,11 +611,15 @@ class DashboardOut(BaseModel):
 # Feature 13: agent publish flow.
 
 
+def _slug(item: object) -> object:
+    return re.sub(r"[\s_-]+", "-", item.strip().lower()) if isinstance(item, str) else item
+
+
 def _agent_property_types(value: object) -> object:
     """Accept the slugs or their display names ("Consented Sites"), case-insensitively."""
     if not isinstance(value, list):
         return value
-    return [re.sub(r"[\s_-]+", "-", item.strip().lower()) if isinstance(item, str) else item for item in value]
+    return [_slug(item) for item in value]
 
 
 class AgentDealIn(BaseModel):
@@ -584,6 +627,8 @@ class AgentDealIn(BaseModel):
     price_pence: PricePence
     yield_pct: YieldPct | None = None
     property_types: Annotated[list[str], BeforeValidator(_agent_property_types), AfterValidator(_normalise_tags)]
+    # Optional for agents, so pushes that predate feature 14 keep working.
+    pd_subtype: Annotated[PdSubtype | None, BeforeValidator(_slug)] = None
     outcode: Outcode
     analysis_summary: Summary = ""
     source_reference: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -592,6 +637,13 @@ class AgentDealIn(BaseModel):
     ] = []
 
     model_config = {"extra": "forbid"}
+
+    @field_validator("pd_subtype")
+    @classmethod
+    def _pd_subtype(cls, value: str | None, info: ValidationInfo) -> str | None:
+        if "property_types" not in info.data:
+            return value
+        return check_pd_subtype(info.data["property_types"], value, required=False)
 
 
 class AgentDealOut(BaseModel):

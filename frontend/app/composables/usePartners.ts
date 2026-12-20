@@ -1,4 +1,4 @@
-import { propertyTypeLabel } from '~/composables/useDeals'
+import { typeBadgeLabel } from '~/composables/useDeals'
 
 export interface PartnerProfile {
   slug: string
@@ -54,6 +54,8 @@ export interface LocationEntry {
 
 export interface PartnerCriteria {
   property_type_tags: string[]
+  // Narrows Permitted Development; empty means every PD subtype (feature 14).
+  pd_subtypes: string[]
   locations: LocationEntry[]
   uk_wide: boolean
 }
@@ -89,7 +91,9 @@ export interface PartnerRow {
 }
 
 export function describeTypes(criteria: EditableCriteria, empty = 'All property types'): string {
-  return criteria.property_type_tags.length ? criteria.property_type_tags.map(propertyTypeLabel).join(', ') : empty
+  return criteria.property_type_tags.length
+    ? criteria.property_type_tags.map(tag => typeBadgeLabel(tag, criteria.pd_subtypes)).join(', ')
+    : empty
 }
 
 export function describeLocation(criteria: EditableCriteria, empty = 'Not set (all locations)'): string {

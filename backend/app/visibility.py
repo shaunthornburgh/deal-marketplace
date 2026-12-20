@@ -4,6 +4,7 @@ import re
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.deals import PERMITTED_DEVELOPMENT
 from app.geo import distance_km
 from app.models import Deal, InvestorAttribution, InvestorRequirements, PartnerProfile, Role, User
 from app.schemas import Location, PartnerCriteria
@@ -34,8 +35,22 @@ def location_matches(location: Location, outcode: str) -> bool:
     return distance is not None and distance <= location.radius_km
 
 
+def matching_types(criteria: PartnerCriteria, deal: Deal) -> set[str]:
+    """The criteria's types the deal has. PD only counts when the deal's subtype is chosen, or
+    when no subtypes are chosen, or when the deal has no subtype yet (feature 14)."""
+    matched = set(criteria.property_type_tags) & set(deal.property_type_tags)
+    if (
+        PERMITTED_DEVELOPMENT in matched
+        and criteria.pd_subtypes
+        and deal.pd_subtype is not None
+        and deal.pd_subtype not in criteria.pd_subtypes
+    ):
+        matched.discard(PERMITTED_DEVELOPMENT)
+    return matched
+
+
 def deal_matches(criteria: PartnerCriteria, deal: Deal) -> bool:
-    if criteria.property_type_tags and not set(criteria.property_type_tags) & set(deal.property_type_tags):
+    if criteria.property_type_tags and not matching_types(criteria, deal):
         return False
     # No locations, or UK-wide, matches every location.
     if criteria.uk_wide or not criteria.locations:
@@ -79,6 +94,7 @@ def investor_criteria(
         criteria.append(
             PartnerCriteria(
                 property_type_tags=requirements.property_type_tags,
+                pd_subtypes=requirements.pd_subtypes,
                 locations=requirements.locations,
                 uk_wide=False,
             )

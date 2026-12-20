@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { PROPERTY_TYPE_ITEMS, type Deal, type DealInput, type PropertyType } from '~/composables/useDeals'
+import { PD_SUBTYPE_ITEMS, PERMITTED_DEVELOPMENT, PROPERTY_TYPE_ITEMS, type Deal, type DealInput, type PdSubtype, type PropertyType } from '~/composables/useDeals'
 
 export type DealFieldErrors = Partial<Record<FormField | 'form', string>>
-type FormField = 'title' | 'price' | 'yield_pct' | 'property_type_tags' | 'outcode' | 'analysis_summary' | 'source_reference'
+type FormField = 'title' | 'price' | 'yield_pct' | 'property_type_tags' | 'pd_subtype' | 'outcode' | 'analysis_summary' | 'source_reference'
 
 const props = defineProps<{
   initial?: Deal | null
@@ -18,9 +18,16 @@ const form = reactive({
   price: props.initial ? String(Math.round(props.initial.price_pence / 100)) : '',
   yield_pct: props.initial?.yield_pct ?? '',
   property_type_tags: [...(props.initial?.property_type_tags ?? [])] as PropertyType[],
+  pd_subtype: (props.initial?.pd_subtype ?? undefined) as PdSubtype | undefined,
   outcode: props.initial?.outcode ?? '',
   analysis_summary: props.initial?.analysis_summary ?? '',
   source_reference: props.initial?.source_reference ?? '',
+})
+
+// Feature 14: a PD subtype only goes with Permitted Development, so unticking PD clears it.
+const isPd = computed(() => form.property_type_tags.includes(PERMITTED_DEVELOPMENT))
+watch(isPd, (pd) => {
+  if (!pd) form.pd_subtype = undefined
 })
 
 // v-model on number inputs yields numbers (or '' when empty), so normalise to text first.
@@ -34,6 +41,7 @@ function submit() {
     price_pence: Math.round(Number(text(form.price)) * 100),
     yield_pct: text(form.yield_pct),
     property_type_tags: form.property_type_tags,
+    pd_subtype: isPd.value ? form.pd_subtype ?? null : null,
     outcode: form.outcode,
     analysis_summary: form.analysis_summary,
     source_reference: text(form.source_reference) || null,
@@ -74,6 +82,11 @@ function submit() {
         />
         <p v-if="errors.property_type_tags" id="property_type_tags-error" role="alert" class="mt-1 text-sm text-error">{{ errors.property_type_tags }}</p>
       </div>
+
+      <UFormField v-if="isPd" label="PD subtype" name="pd_subtype" required :error="errors.pd_subtype || undefined" class="sm:max-w-xs">
+        <USelect v-model="form.pd_subtype" :items="PD_SUBTYPE_ITEMS" placeholder="Choose a subtype" class="w-full" :ui="{ placeholder: 'text-muted' }" />
+        <template #error="{ error: message }"><span v-if="message" role="alert">{{ message }}</span></template>
+      </UFormField>
 
       <div class="grid gap-5 sm:grid-cols-3">
         <UFormField label="Outcode" name="outcode" :error="errors.outcode || undefined">

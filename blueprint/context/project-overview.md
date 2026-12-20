@@ -1,6 +1,6 @@
 # Deal Marketplace - Project Overview
 
-<!-- blueprint:source-hash c3d49961ac989ae5495d9a95e166ea219351834ff40dc7b6816b5db267fb9129 -->
+<!-- blueprint:source-hash 55bcf943535dbf25ff54426722301babd610f94c3f75100ed76e0fc97f9088c6 -->
 
 > Invite-only marketplace where an operator publishes analysed UK development and residential property deals, partners sell them to their own investors with automatic attribution, and investors reserve deals with a 72-hour Stripe deposit.
 
@@ -49,8 +49,9 @@ All access is invite-only; there is no anonymous or self-serve tier.
 11. **Operator direct share** - operator shares/sells any deal directly; 2% fee recorded.
 12. **Sourcer dashboard** - referred buyers, attributed deals, fee-share summary, invite section. Built before feature 11 without the fee-share summary, which arrives with feature 11's fee records.
 13. **Agent publish flow** - the Grok bot agents that publish to Trello today push qualified deals in through an endpoint authenticated by a shared API key in a request header. The payload matches the Trello card: title, price, property types, location/outcode, photo URLs, analysis summary and source reference. Photo URLs are downloaded into the app's photo storage; yield is optional and left empty when not sent. The operator can still create deals manually.
-14. **Re-analysis workflow** - operator updates price, deal marked "Needs re-analysis", job sent to scout-api, updated analysis stored.
-15. **Operator publish flow** - a later operator import of deals from scout-api, separate from the agent push in 13.
+14. **PD subtypes** - Permitted Development stays the parent property type and gains a subtype: `shops-with-uppers`, `office-blocks` or `other-class-e`. Deals, schemas, validation, filters, partner criteria, investor requirements and the frontend all support setting and filtering by subtype, and existing PD deals are migrated (a default subtype or left empty; see Open questions).
+15. **Re-analysis workflow** - operator updates price, deal marked "Needs re-analysis", job sent to scout-api, updated analysis stored.
+16. **Operator publish flow** - a later operator import of deals from scout-api, separate from the agent push in 13.
 
 ### Post-MVP
 
@@ -58,13 +59,15 @@ All access is invite-only; there is no anonymous or self-serve tier.
 22. **Email notifications** - reservation expiry, new matching deals, recommended deals (the email to a linked investor on Recommend shipped early, in feature 10).
 23. **Sourcer-uploaded deals** - sourcers propose their own candidates.
 
-> Renumbered 2026-12-08: re-analysis was 13, operator publish was 14, and post-MVP 21-23 were 15-17. Archived specs before this date use the old numbers.
+> Renumbered 2026-12-08: re-analysis was 13, operator publish was 14, and post-MVP 21-23 were 15-17. Renumbered 2026-12-20: PD subtypes became 14, so re-analysis is now 15 and operator publish 16. Archived specs use the numbers current when they were written.
 
 ## Data model
 
 Derived from plan section 4. Money is stored as integer pence. Field-level details are confirmed per feature in `/feature`.
 
-**Property types** (starting list, from feature 18): Consented Sites, Permitted Development, Short Leases, Residential Blocks. Deal tags, partner criteria and investor requirements all use this one list. Until feature 18 lands, the code still uses the earlier seven types.
+**Property types** (starting list, from feature 18): Consented Sites, Permitted Development, Short Leases, Residential Blocks. Deal tags, partner criteria and investor requirements all use this one list.
+
+**PD subtypes** (feature 14): Permitted Development has the subtypes `shops-with-uppers`, `office-blocks` and `other-class-e`. A subtype only applies when the item is tagged Permitted Development; the other three types have none.
 
 ### User
 
@@ -80,6 +83,7 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 - `slug` (str, unique) - drives `/s/{slug}`; the personal invite link and QR target is `/s/{slug}?via=<channel>`
 - `property_type_tags` (list of str)
 - `locations` (jsonb list of `{code, radius_km}`: an outcode such as `M1`, optionally with a radius in km, or a postcode area such as `M`), `uk_wide` (bool). Radii use bundled outcode positions (`backend/app/data/outcodes.csv`)
+- `pd_subtypes` (list of str; feature 14): narrows Permitted Development to these subtypes; empty means every subtype, and it needs PD among the types. A PD deal without a subtype matches anyone covering PD
 
 > Locked by feature 4: visibility matching uses these fields against Deal tags and location. Feature 19 narrows it further by the investor's requirements.
 
@@ -87,10 +91,11 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 
 - `id` (uuid), `title` (str), `price_pence` (int), `yield_pct` (decimal; nullable for agent-pushed deals from feature 13, which may omit it)
 - `photos` (list of URLs), `analysis_summary` (text) - current analysis
-- `status` (enum: `available` | `reserved` | `sold`; plus a "needs re-analysis" flag from feature 14)
+- `status` (enum: `available` | `reserved` | `sold`; plus a "needs re-analysis" flag from feature 15)
 - `property_type_tags` (list of str)
 - `outcode` (str); no coordinates
 - `source_reference` (str) - id in scout-api / sourcing side; agent-pushed deals (feature 13) send it in the payload; unique among agent deals
+- `pd_subtype` (str, nullable; feature 14): one PD subtype, only when tagged Permitted Development (DB check). Required when the operator saves a PD deal; optional on agent pushes; PD deals from before feature 14 have none until next edited
 - `origin` (enum: `manual` | `agent`, default `manual`) - from feature 13
 - `created_by_id` (fk User; null only for `agent` deals)
 - `created_at`, `updated_at`
@@ -120,6 +125,7 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 
 - `investor_id` (fk User, unique) - only investors linked to a partner (via Attribution)
 - `property_type_tags` (list of str, from the property types list)
+- `pd_subtypes` (list of str; feature 14): narrows Permitted Development the same way as the partner's criteria
 - `locations`: the same entry list and matching rules as PartnerProfile (empty = any location)
 - Editable only by the investor's owning partner; read-only to the investor.
 - Visibility: an investor sees deals that match their partner's criteria **and** their own requirements. Operator-invited investors have no partner and no requirements, and still see all deals.
@@ -195,7 +201,7 @@ Clean, professional, investor-focused. Light theme by default with a dark-mode t
 - **Empty investor requirements:** does an investor with no requirements set see all of their partner's matches (no narrowing), or nothing?
 - **Build order IDs:** features 18 and 19 are built after 7 and before 8. Their numbers are new IDs, not their position.
 - **Feature 7 still points at `prototypes/`:** the build-plan line says the Stitch mockups are in `prototypes/`, but they now live in `blueprint/reference/` (as 7a-7c say).
-- **Appraisal data:** the appraisal mockup shows financials and comparables the Deal model lacks. 7c uses existing fields only; richer analysis may arrive with re-analysis (feature 14).
+- **Appraisal data:** the appraisal mockup shows financials and comparables the Deal model lacks. 7c uses existing fields only; richer analysis may arrive with re-analysis (feature 15).
 - **Feature 1 includes scaffolding**, which is already done. Consider narrowing it to "Auth skeleton".
 - **"Public list" in feature 2** conflicts with invite-only access. Presumably means visible to signed-in users.
 - **Fees vs Sold status:** features 11 and 12 record and summarise fees, but marking a deal Sold only arrives with post-MVP feature 21. What triggers a FeeRecord in the MVP (operator marking a deal sold manually)?
@@ -204,3 +210,4 @@ Clean, professional, investor-focused. Light theme by default with a dark-mode t
 - **Attribution rules**: which partner wins if an investor touches several partners, and does the attribution cookie expire?
 - **Operator-invited investors** see all deals; can a partner later be attributed to them?
 - **Photo storage** (where uploaded deal photos live) is not specified.
+- **PD subtypes (feature 14) are only in the build plan.** `project-plan.md` sections 3 and 4 don't mention them yet; the decisions made in `/feature 14` (2026-12-20) are recorded in the data model above.

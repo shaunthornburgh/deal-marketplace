@@ -80,6 +80,7 @@ async def push_deal(payload: AgentDealIn, db: AsyncSession = Depends(get_session
         price_pence=payload.price_pence,
         yield_pct=payload.yield_pct,
         property_type_tags=payload.property_types,
+        pd_subtype=payload.pd_subtype,
         outcode=payload.outcode,
         analysis_summary=payload.analysis_summary,
         source_reference=payload.source_reference,

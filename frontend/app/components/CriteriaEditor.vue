@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { PROPERTY_TYPE_ITEMS } from '~/composables/useDeals'
+import { PD_SUBTYPE_ITEMS, PERMITTED_DEVELOPMENT, PROPERTY_TYPE_ITEMS } from '~/composables/useDeals'
 import type { EditableCriteria, LocationEntry } from '~/composables/usePartners'
 
 const TYPES_MESSAGE = 'Choose from the listed property types.'
+const SUBTYPES_MESSAGE = 'PD subtypes need Permitted Development to be ticked.'
 const LOCATIONS_MESSAGE = 'Check your locations: list each one once, up to 50.'
 function locationMessage(index: number) {
   return `Check location ${index + 1}: use an outcode such as M1 or an area such as M; a radius (1–1000 km) needs a known outcode.`
@@ -36,6 +37,7 @@ function row(entry?: LocationEntry): LocationRow {
 function toForm(criteria: EditableCriteria) {
   return {
     property_type_tags: [...criteria.property_type_tags],
+    pd_subtypes: [...(criteria.pd_subtypes ?? [])],
     // An empty list still shows one blank row to type into.
     locations: criteria.locations.length ? criteria.locations.map(row) : [row()],
     uk_wide: criteria.uk_wide ?? false,
@@ -43,6 +45,12 @@ function toForm(criteria: EditableCriteria) {
 }
 const form = reactive(toForm(props.criteria))
 const errors = ref<Record<string, string>>({})
+
+// Feature 14: PD subtypes only narrow Permitted Development, so unticking PD clears them.
+const isPd = computed(() => form.property_type_tags.includes(PERMITTED_DEVELOPMENT))
+watch(isPd, (pd) => {
+  if (!pd) form.pd_subtypes = []
+})
 const saving = ref(false)
 const status = ref('')
 
@@ -59,6 +67,7 @@ function payload(): Partial<EditableCriteria> {
   sentRows = form.locations.flatMap((entry, index) => (text(entry.code) === '' ? [] : [index]))
   return {
     property_type_tags: form.property_type_tags,
+    pd_subtypes: isPd.value ? form.pd_subtypes : [],
     locations: sentRows.map((index) => {
       const entry = form.locations[index]!
       return { code: text(entry.code), radius_km: text(entry.radius) === '' ? null : Number(text(entry.radius)) }
@@ -86,6 +95,7 @@ function fieldErrors(err: unknown): Record<string, string> {
   for (const issue of detail as { loc: (string | number)[] }[]) {
     const [, field, index] = issue.loc
     if (field === 'property_type_tags') found.property_type_tags = TYPES_MESSAGE
+    else if (field === 'pd_subtypes') found.pd_subtypes = SUBTYPES_MESSAGE
     else if (field === 'locations') found.locations ??= typeof index === 'number' ? locationMessage(sentRows[index] ?? index) : LOCATIONS_MESSAGE
     else found.form = UNEXPECTED_ERROR
   }
@@ -111,6 +121,7 @@ function clear() {
   submit(
     {
       property_type_tags: [],
+      pd_subtypes: [],
       locations: [],
       ...(props.allowUkWide ? { uk_wide: false } : {}),
     },
@@ -137,6 +148,19 @@ function removeRow(index: number) {
         :ui="{ fieldset: 'flex-wrap gap-x-3 gap-y-2' }"
       />
       <p v-if="errors.property_type_tags" :id="`types-error-${id}`" role="alert" class="mt-1 text-error">{{ errors.property_type_tags }}</p>
+    </div>
+
+    <div v-if="isPd">
+      <UCheckboxGroup
+        v-model="form.pd_subtypes"
+        :items="PD_SUBTYPE_ITEMS"
+        legend="PD subtypes"
+        orientation="horizontal"
+        :aria-describedby="`subtypes-help-${id}${errors.pd_subtypes ? ` subtypes-error-${id}` : ''}`"
+        :ui="{ fieldset: 'flex-wrap gap-x-3 gap-y-2' }"
+      />
+      <p :id="`subtypes-help-${id}`" class="mt-1 text-sm text-toned">None ticked means every subtype.</p>
+      <p v-if="errors.pd_subtypes" :id="`subtypes-error-${id}`" role="alert" class="mt-1 text-error">{{ errors.pd_subtypes }}</p>
     </div>
 
     <UCheckbox v-if="allowUkWide" v-model="form.uk_wide" label="UK-wide (matches every location)" />

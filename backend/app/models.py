@@ -112,6 +112,12 @@ class Deal(Base):
         CheckConstraint("price_pence >= 1", name="ck_deals_price_positive"),
         CheckConstraint("yield_pct >= 0 AND yield_pct <= 100", name="ck_deals_yield_range"),
         CheckConstraint("cardinality(property_type_tags) > 0", name="ck_deals_tags_not_empty"),
+        # A PD subtype only on Permitted Development deals (feature 14).
+        CheckConstraint(
+            "pd_subtype IS NULL OR (pd_subtype IN ('shops-with-uppers', 'office-blocks', 'other-class-e') "
+            "AND 'permitted-development' = ANY(property_type_tags))",
+            name="ck_deals_pd_subtype",
+        ),
         # Agents have no user account; every manually created deal keeps its creator.
         CheckConstraint("origin = 'agent' OR created_by_id IS NOT NULL", name="ck_deals_creator_unless_agent"),
         # Agent pushes are keyed by their sourcing reference, so retries can't duplicate a deal.
@@ -133,6 +139,7 @@ class Deal(Base):
         Enum(DealStatus, name="deal_status"), server_default=DealStatus.available.value
     )
     property_type_tags: Mapped[list[str]] = mapped_column(ARRAY(String(32)))
+    pd_subtype: Mapped[str | None] = mapped_column(String(32))
     outcode: Mapped[str] = mapped_column(String(4), index=True)
     source_reference: Mapped[str | None] = mapped_column(String(100))
     created_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
@@ -176,6 +183,8 @@ class PartnerProfile(Base):
     display_name: Mapped[str] = mapped_column(String(100))
     bio: Mapped[str] = mapped_column(Text, server_default="")
     property_type_tags: Mapped[list[str]] = mapped_column(ARRAY(String(32)), server_default="{}")
+    # Narrows Permitted Development to these subtypes; empty means every subtype (feature 14).
+    pd_subtypes: Mapped[list[str]] = mapped_column(ARRAY(String(32)), server_default="{}")
     # Location entries: [{"code": "M1", "radius_km": 10.0 | null}, ...] (feature 19).
     locations: Mapped[list[dict]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     uk_wide: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
@@ -269,6 +278,7 @@ class InvestorRequirements(Base):
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
     property_type_tags: Mapped[list[str]] = mapped_column(ARRAY(String(32)), server_default="{}")
+    pd_subtypes: Mapped[list[str]] = mapped_column(ARRAY(String(32)), server_default="{}")
     locations: Mapped[list[dict]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     updated_at: Mapped[datetime] = _created_at()
 

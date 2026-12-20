@@ -30,6 +30,7 @@ from app.models import (
 )
 from app.routers.deals import get_visible_deal_or_404
 from app.routers.invites import deal_share_intro, issue_invite
+from app.deals import PERMITTED_DEVELOPMENT
 from app.visibility import deal_visible, investor_criteria
 from app.schemas import (
     DashboardBuyerOut,
@@ -163,12 +164,33 @@ async def update_partner_criteria(
     profile = await db.get(PartnerProfile, user_id)
     if profile is None:
         raise HTTPException(status_code=404, detail="partner_not_found")
-    for field, value in patch_values(payload).items():
+    values = patch_values(payload)
+    for field, value in values.items():
         setattr(profile, field, value)
+    await _merge_pd_subtypes(db, profile, values)
     profile.updated_at = func.now()
     await db.commit()
     await db.refresh(profile)
     return _row(profile)
+
+
+async def _merge_pd_subtypes(
+    db: AsyncSession, row: PartnerProfile | InvestorRequirements, values: dict
+) -> None:
+    """PD subtypes narrow Permitted Development only: they need PD, and dropping PD drops them (feature 14)."""
+    if PERMITTED_DEVELOPMENT in row.property_type_tags:
+        return
+    if values.get("pd_subtypes"):
+        await db.rollback()
+        raise HTTPException(
+            status_code=422,
+            detail=[{
+                "loc": ["body", "pd_subtypes"],
+                "msg": "PD subtypes need the Permitted Development property type",
+                "type": "value_error",
+            }],
+        )
+    row.pd_subtypes = []
 
 
 def _requirements(row: InvestorRequirements | None) -> InvestorRequirementsOut:
@@ -226,8 +248,10 @@ async def update_investor_requirements(
     await db.execute(insert(InvestorRequirements).values(investor_id=investor_id).on_conflict_do_nothing())
     row = await db.get(InvestorRequirements, investor_id, with_for_update=True)
     assert row is not None
-    for field, value in patch_values(payload).items():
+    values = patch_values(payload)
+    for field, value in values.items():
         setattr(row, field, value)
+    await _merge_pd_subtypes(db, row, values)
     row.updated_at = func.now()
     await db.commit()
     investor, linked_at, saved = (

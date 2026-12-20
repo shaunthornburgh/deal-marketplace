@@ -19,11 +19,21 @@ PROPERTY_TYPES: tuple[str, ...] = (
     "residential-blocks",
 )
 
+PERMITTED_DEVELOPMENT = "permitted-development"
+# Subtypes of Permitted Development only (feature 14), in canonical order.
+PD_SUBTYPES: tuple[str, ...] = (
+    "shops-with-uppers",
+    "office-blocks",
+    "other-class-e",
+)
+
 
 def deal_filter_conditions(filters: "DealFilters") -> list[ColumnElement[bool]]:
     conditions: list[ColumnElement[bool]] = []
     if filters.property_type is not None:
         conditions.append(Deal.property_type_tags.any(filters.property_type))
+    if filters.pd_subtype is not None:
+        conditions.append(Deal.pd_subtype == filters.pd_subtype)
     if filters.min_price_pence is not None:
         conditions.append(Deal.price_pence >= filters.min_price_pence)
     if filters.max_price_pence is not None:

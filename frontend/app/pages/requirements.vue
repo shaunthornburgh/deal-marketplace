@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { propertyTypeLabel } from '~/composables/useDeals'
+import { typeBadgeLabel } from '~/composables/useDeals'
 import { describeLocation, type MyRequirements } from '~/composables/usePartners'
 
 const { myRequirements } = usePartners()
@@ -35,7 +35,7 @@ onMounted(async () => {
           <dd class="mt-1">
             <ul v-if="data.requirements.property_type_tags.length" class="flex flex-wrap gap-1" aria-label="Property types">
               <li v-for="tag in data.requirements.property_type_tags" :key="tag">
-                <UBadge color="neutral" variant="outline" :label="propertyTypeLabel(tag)" />
+                <UBadge color="neutral" variant="outline" :label="typeBadgeLabel(tag, data.requirements.pd_subtypes)" />
               </li>
             </ul>
             <span v-else>Any property type</span>

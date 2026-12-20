@@ -37,8 +37,9 @@ Start with your first real slice of functionality.
 - [ ] 11. **Operator direct share** — Operator can share/sell any deal directly (2% fee recorded)
 - [x] 12. **Sourcer dashboard** — Referred buyers, attributed deals, fee-share summary + invite section
 - [x] 13. **Agent publish flow** — Authenticated endpoint so agents can push a qualified deal into the marketplace (same data they currently send to Trello). Creates the deal with title, price, types, location, photos and analysis summary. Operator can still create deals manually.
-- [ ] 14. **Re-analysis workflow** — Operator updates price, marks “Needs re-analysis”, pushes to scout-api, receives updated analysis
-- [ ] 15. **Operator publish flow** — Push or import a qualified deal from the sourcing side
+- [x] 14. **PD subtypes** — Keep permitted-development as the parent property type. Add a subtype field with values shops-with-uppers, office-blocks and other-class-e. Update the deals model, schemas, validation, filters, partner criteria, investor requirements and frontend so scouts and users can set/filter by subtype. Migrate existing permitted-development deals (default subtype or leave null).
+- [ ] 15. **Re-analysis workflow** — Operator updates price, marks “Needs re-analysis”, pushes to scout-api, receives updated analysis
+- [ ] 16. **Operator publish flow** — Push or import a qualified deal from the sourcing side
 
 ## Post-MVP
 

@@ -16,6 +16,7 @@ from app.deals import (
     IMAGE_EXTENSIONS,
     MAX_PHOTO_BYTES,
     MAX_PHOTOS_PER_DEAL,
+    PERMITTED_DEVELOPMENT,
     deal_filter_conditions,
     deal_upload_dir,
     detect_image_type,
@@ -34,6 +35,7 @@ from app.schemas import (
     DealRecommendationOut,
     DealReservationOut,
     ReserverOut,
+    check_pd_subtype,
 )
 from app.visibility import deal_visible, viewer_criteria
 
@@ -72,6 +74,7 @@ def to_deal_out(deal: Deal, viewer: User, recommendation: DealRecommendationOut 
         analysis_summary=deal.analysis_summary,
         status=deal.status,
         property_type_tags=deal.property_type_tags,
+        pd_subtype=deal.pd_subtype,
         outcode=deal.outcode,
         source_reference=deal.source_reference if include_source else None,
         photos=[
@@ -161,8 +164,19 @@ async def update_deal(
 ) -> DealOut:
     await expire_due(db)
     deal = await get_deal_or_404(db, deal_id)
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    for field, value in changes.items():
         setattr(deal, field, value)
+    # Feature 14: PD deals need a subtype when saved, and dropping PD drops the subtype.
+    if PERMITTED_DEVELOPMENT not in deal.property_type_tags and "pd_subtype" not in changes:
+        deal.pd_subtype = None
+    try:
+        check_pd_subtype(deal.property_type_tags, deal.pd_subtype, required=True)
+    except ValueError as err:
+        await db.rollback()
+        raise HTTPException(
+            status_code=422, detail=[{"loc": ["body", "pd_subtype"], "msg": str(err), "type": "value_error"}]
+        ) from None
     deal.updated_at = func.now()
     try:
         await db.commit()

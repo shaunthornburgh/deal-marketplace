@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Role
 from tests.factories import attribute, make_user, uuid_str
 
-EMPTY = {"property_type_tags": [], "locations": []}
+EMPTY = {"property_type_tags": [], "pd_subtypes": [], "locations": []}
 
 
 @pytest.fixture
@@ -50,6 +50,7 @@ async def test_patch_creates_then_updates_only_sent_fields(world) -> None:
     second = await world["partner"].patch(url, json={"locations": [{"code": "m1", "radius_km": 10}, {"code": "sk1"}]})
     assert second.json()["requirements"] == {
         "property_type_tags": ["short-leases"],
+        "pd_subtypes": [],
         "locations": [{"code": "M1", "radius_km": 10.0}, {"code": "SK1", "radius_km": None}],
     }
     listed = {row["user_id"]: row for row in (await world["partner"].get("/me/investors")).json()}

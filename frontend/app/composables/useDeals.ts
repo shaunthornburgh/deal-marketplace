@@ -22,6 +22,31 @@ export function propertyTypeLabel(slug: string): string {
 
 /** Checkbox and select items: label shown, slug stored. */
 export const PROPERTY_TYPE_ITEMS = PROPERTY_TYPES.map((value) => ({ label: PROPERTY_TYPE_LABELS[value], value }))
+
+export const PERMITTED_DEVELOPMENT: PropertyType = 'permitted-development'
+
+// Keep in the same order as PD_SUBTYPES in backend/app/deals.py (feature 14).
+export const PD_SUBTYPES = ['shops-with-uppers', 'office-blocks', 'other-class-e'] as const
+export type PdSubtype = (typeof PD_SUBTYPES)[number]
+
+export const PD_SUBTYPE_LABELS: Record<PdSubtype, string> = {
+  'shops-with-uppers': 'Shops with uppers',
+  'office-blocks': 'Office blocks',
+  'other-class-e': 'Other Class E',
+}
+
+export function pdSubtypeLabel(slug: string): string {
+  return PD_SUBTYPE_LABELS[slug as PdSubtype] ?? slug
+}
+
+export const PD_SUBTYPE_ITEMS = PD_SUBTYPES.map((value) => ({ label: PD_SUBTYPE_LABELS[value], value }))
+
+/** A type badge label, with the PD subtypes appended to Permitted Development ("… · Office blocks"). */
+export function typeBadgeLabel(tag: string, subtypes: readonly string[] | string | null | undefined): string {
+  const list = typeof subtypes === 'string' ? [subtypes] : subtypes ?? []
+  if (tag !== PERMITTED_DEVELOPMENT || !list.length) return propertyTypeLabel(tag)
+  return `${propertyTypeLabel(tag)} · ${list.map(pdSubtypeLabel).join(', ')}`
+}
 export type DealStatus = 'available' | 'reserved' | 'sold'
 
 export interface DealPhoto {
@@ -55,6 +80,7 @@ export interface Deal {
   analysis_summary: string
   status: DealStatus
   property_type_tags: PropertyType[]
+  pd_subtype: PdSubtype | null
   outcode: string
   source_reference: string | null
   origin: DealOrigin
@@ -70,6 +96,7 @@ export interface DealInput {
   price_pence: number
   yield_pct: string
   property_type_tags: PropertyType[]
+  pd_subtype: PdSubtype | null
   outcode: string
   analysis_summary: string
   source_reference: string | null
@@ -141,6 +168,7 @@ const FIELD_MESSAGES: Record<string, string> = {
   price: 'Enter a price of at least £1.',
   yield_pct: 'Enter a yield between 0 and 100 with up to 2 decimal places.',
   property_type_tags: 'Choose at least one property type.',
+  pd_subtype: 'Choose a PD subtype for a Permitted Development deal.',
   outcode: 'Enter a UK outcode such as M1 or SW1A.',
   analysis_summary: 'Keep the summary under 10,000 characters.',
   source_reference: 'Keep the source reference under 100 characters.',
