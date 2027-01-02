@@ -20,16 +20,22 @@ ANALYSIS = {
             "assumptions": ["Shops sell for £450k"],
             "risks": ["GIA not yet known"],
             "comps": {"columns": ["Address", "Price"], "rows": [["29 The Mint", "£247,500"]]},
+            "narrative": "Strong demand.\n\nShops let fast.",
+            "exit_logic": "Refinance at 75% LTV.",
+            "methodology": "Land Registry comparables.",
         },
         {"name": "  Develop and keep  ", "metrics": [{"label": "Refinance value", "value": "£3.85m"}]},
-    ]
+    ],
+    "notes": "Figures are indicative.",
 }
 STORED = {
     "scenarios": [
         ANALYSIS["scenarios"][0],
         {"name": "Develop and keep", "summary": "", "metrics": [{"label": "Refinance value", "value": "£3.85m"}],
-         "inputs": [], "assumptions": [], "risks": [], "comps": None},
-    ]
+         "inputs": [], "assumptions": [], "risks": [], "comps": None,
+         "narrative": "", "exit_logic": "", "methodology": ""},
+    ],
+    "notes": "Figures are indicative.",
 }
 
 
@@ -137,3 +143,75 @@ async def test_operator_cannot_set_it_and_edits_keep_it(client, agent, world, db
               "outcode": "M1", "analysis": ANALYSIS},
     )
     assert created.status_code == 422
+
+
+# Feature 20: the analysis PDF.
+def _jpeg() -> bytes:
+    import io
+
+    from PIL import Image as PILImage
+
+    out = io.BytesIO()
+    PILImage.new("RGB", (400, 300), (20, 120, 110)).save(out, "JPEG")
+    return out.getvalue()
+
+
+async def _deal_with_analysis(db: AsyncSession, operator, tags=None, photo: bytes | None = None) -> Deal:
+    import uuid as uuid_mod
+
+    from app.deals import photo_path
+    from app.models import DealPhoto
+
+    deal = await make_deal(db, operator, tags=tags or ["consented-sites"], source_reference=None)
+    deal.analysis = STORED
+    if photo is not None:
+        photo_id = uuid_mod.uuid4()
+        db.add(DealPhoto(id=photo_id, deal_id=deal.id, content_type="image/jpeg", filename=f"{photo_id}.jpg"))
+        path = photo_path(deal.id, f"{photo_id}.jpg")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(photo)
+    await db.commit()
+    return deal
+
+
+def _is_pdf(response, deal_id) -> bool:
+    return (
+        response.status_code == 200
+        and response.headers["content-type"] == "application/pdf"
+        and response.headers["content-disposition"] == f'attachment; filename="deal-{deal_id}-analysis.pdf"'
+        and response.headers["cache-control"] == "private, no-store"
+        and response.content.startswith(b"%PDF-")
+    )
+
+
+async def test_pdf_for_every_viewer_who_can_see_the_deal(world, agent, db: AsyncSession) -> None:
+    deal = await _deal_with_analysis(db, world["operator"], photo=_jpeg())
+    hidden = await _deal_with_analysis(db, world["operator"], tags=["short-leases"])
+    criteria = await world["as_operator"].patch(
+        f"/partners/{world['partner'].id}/criteria", json={"property_type_tags": ["consented-sites"]}
+    )
+    assert criteria.status_code == 200
+    for viewer in ("as_operator", "as_partner", "as_investor"):
+        assert _is_pdf(await world[viewer].get(f"/deals/{deal.id}/analysis.pdf"), deal.id), viewer
+    for viewer in ("as_partner", "as_investor"):
+        missing = await world[viewer].get(f"/deals/{hidden.id}/analysis.pdf")
+        assert (missing.status_code, missing.json()["detail"]) == (404, "deal_not_found")
+
+
+async def test_pdf_needs_an_analysis_and_a_session(client, world, db: AsyncSession) -> None:
+    plain = await make_deal(db, world["operator"], source_reference=None)
+    response = await world["as_operator"].get(f"/deals/{plain.id}/analysis.pdf")
+    assert (response.status_code, response.json()["detail"]) == (404, "analysis_not_found")
+    with_analysis = await _deal_with_analysis(db, world["operator"])
+    assert (await client.get(f"/deals/{with_analysis.id}/analysis.pdf")).status_code == 401
+    assert (await world["as_operator"].get("/deals/not-a-uuid/analysis.pdf")).status_code == 422
+
+
+async def test_pdf_without_the_photo_file_still_builds(world, agent, db: AsyncSession) -> None:
+    import shutil
+
+    from app.deals import deal_upload_dir
+
+    deal = await _deal_with_analysis(db, world["operator"], photo=_jpeg())
+    shutil.rmtree(deal_upload_dir(deal.id))
+    assert _is_pdf(await world["as_operator"].get(f"/deals/{deal.id}/analysis.pdf"), deal.id)

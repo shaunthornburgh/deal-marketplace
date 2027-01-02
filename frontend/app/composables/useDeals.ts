@@ -105,10 +105,15 @@ export interface AnalysisScenario {
   assumptions: string[]
   risks: string[]
   comps: { columns: string[], rows: string[][] } | null
+  // Plain-text prose (feature 20); may be empty.
+  narrative: string
+  exit_logic: string
+  methodology: string
 }
 
 export interface DealAnalysis {
   scenarios: AnalysisScenario[]
+  notes: string
 }
 
 // GET /deals/{id} only; list and write responses have no `analysis`.
@@ -165,6 +170,7 @@ export function useDeals() {
 
   return {
     photoSrc: (photo: DealPhoto) => `${apiBase}${photo.url}`,
+    analysisPdfSrc: (id: string) => `${apiBase}/deals/${encodeURIComponent(id)}/analysis.pdf`,
     list: (query: DealQuery) => api<Deal[]>('/deals', { query }),
     get: (id: string) => api<DealDetail>(`/deals/${encodeURIComponent(id)}`),
     create: (body: DealInput) => api<Deal>('/deals', { method: 'POST', body }),

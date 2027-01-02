@@ -1,6 +1,6 @@
 # Deal Marketplace - Project Overview
 
-<!-- blueprint:source-hash 0043d20d0fbf12cc49ecdd73ff72b4eabc107a4d955249bb38b6679d642f00d6 -->
+<!-- blueprint:source-hash 4bf7a1c6fcb644b648e72ddbf9d78b540b8b6ddb8dd291f7b1c37365c025a790 -->
 
 > Invite-only marketplace where an operator publishes analysed UK development and residential property deals, partners sell them to their own investors with automatic attribution, and investors reserve deals with a 72-hour Stripe deposit.
 
@@ -48,11 +48,12 @@ All access is invite-only; there is no anonymous or self-serve tier.
 10. **Partner recommend / send deal** - recommend to linked investors; emailed personalised link to non-users, with attribution.
 11. **Operator direct share** - operator shares/sells any deal directly; 2% fee recorded.
 12. **Sourcer dashboard** - referred buyers, attributed deals, fee-share summary, invite section. Built before feature 11 without the fee-share summary, which arrives with feature 11's fee records.
-13. **Agent publish flow** - the Grok bot agents that publish to Trello today push qualified deals in through an endpoint authenticated by a shared API key in a request header. The payload matches the Trello card: title, price, property types, location/outcode, photo URLs, analysis summary and source reference. Photo URLs are downloaded into the app's photo storage; yield is optional and left empty when not sent. The operator can still create deals manually.
-14. **PD subtypes** - Permitted Development stays the parent property type and gains a subtype: `shops-with-uppers`, `office-blocks` or `other-class-e`. Deals, schemas, validation, filters, partner criteria, investor requirements and the frontend all support setting and filtering by subtype, and existing PD deals are migrated (a default subtype or left empty; see Open questions).
+13. **Agent publish flow** - the Grok bot agents (which publish to Trello today) push qualified deals in with a shared API key in a header. Payload as the Trello card: title, price, property types, outcode, photo URLs (downloaded into photo storage), analysis summary, source reference; yield optional. Manual operator deals remain.
+14. **PD subtypes** - Permitted Development gains a subtype (`shops-with-uppers`, `office-blocks`, `other-class-e`) across deals, filters, partner criteria, investor requirements and the UI; existing PD deals start without one.
 15. **Re-analysis workflow** - operator updates price, deal marked "Needs re-analysis", job sent to scout-api, updated analysis stored.
 16. **Operator publish flow** - a later operator import of deals from scout-api, separate from the agent push in 13.
-17. **Structured multi-scenario analysis** - store and show analyst-produced scenarios (refurb and sell, planning gain and sell, develop and keep, etc.) in a new `analysis` jsonb field on deals. The agent push (13) and re-analysis (15) accept and return the structured object. Deal detail / investor appraisal shows scenario tabs or cards with metrics, inputs, assumptions, risks and comps. `analysis_summary` stays as the fallback. No interactive sliders yet.
+17. **Structured multi-scenario analysis** - analyst-produced scenarios (refurb and sell, planning gain and sell, develop and keep, etc.) in an `analysis` jsonb field, accepted by the agent push (13) and later returned by re-analysis (15). The deal page shows scenario tabs or cards with metrics, inputs, assumptions, risks and comps; `analysis_summary` stays. No sliders yet.
+20. **Analysis narrative & PDF** - each scenario gains `narrative`, `exit_logic` and `methodology` prose (plus optional top-level `notes`), populated by agents. The deal page renders the prose under the scenario metrics. The marketplace generates a downloadable PDF on demand from the structured analysis and narrative; agents don't generate PDFs.
 
 ### Post-MVP
 
@@ -60,7 +61,7 @@ All access is invite-only; there is no anonymous or self-serve tier.
 22. **Email notifications** - reservation expiry, new matching deals, recommended deals (the email to a linked investor on Recommend shipped early, in feature 10).
 23. **Sourcer-uploaded deals** - sourcers propose their own candidates.
 
-> Renumbered 2026-12-08: re-analysis was 13, operator publish was 14, and post-MVP 21-23 were 15-17. Renumbered 2026-12-20: PD subtypes became 14, so re-analysis is now 15 and operator publish 16. Added 2027-01-02: ID 17 is now structured analysis; the earlier 17 (sourcer-uploaded deals, now 23) was never built or archived. Archived specs use the numbers current when they were written.
+> Renumbered 2026-12-08: re-analysis was 13, operator publish was 14, and post-MVP 21-23 were 15-17. Renumbered 2026-12-20: PD subtypes became 14, so re-analysis is now 15 and operator publish 16. Added 2027-01-02: ID 17 is structured analysis (the earlier 17, now 23, was never built) and ID 20 is analysis narrative & PDF, built after 17. Archived specs use the numbers current when they were written.
 
 ## Data model
 
@@ -91,8 +92,9 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 ### Deal
 
 - `id` (uuid), `title` (str), `price_pence` (int), `yield_pct` (decimal; nullable for agent-pushed deals from feature 13, which may omit it)
-- `photos` (list of URLs), `analysis_summary` (text) - current analysis; the plain-text fallback once feature 17 lands
-- `analysis` (jsonb, nullable; feature 17): structured analysis with a list of scenarios (e.g. refurb and sell, planning gain and sell, develop and keep), each with metrics, inputs, assumptions, risks and comps. Set by the agent push and re-analysis
+- `photos` (list of URLs), `analysis_summary` (text)
+- `analysis` (jsonb, nullable; feature 17): `{scenarios: [{name, summary, metrics: [{label, value}], inputs: [{label, value}], assumptions: [str], risks: [str], comps: {columns, rows} | null}]}` (1-10 scenarios). Values are analyst-formatted display strings, never calculated with. Set only by the agent push (re-analysis later); returned only by `GET /deals/{id}`, to anyone who can see the deal. Existing deals have none
+- Feature 20 adds per-scenario `narrative`, `exit_logic`, `methodology` (text) and optional top-level `notes` to the same object
 - `status` (enum: `available` | `reserved` | `sold`; plus a "needs re-analysis" flag from feature 15)
 - `property_type_tags` (list of str)
 - `outcode` (str); no coordinates
@@ -180,12 +182,10 @@ Clean, professional, investor-focused. Light theme by default with a dark-mode t
 - Partner profile page - identity and partner-profile fields only (7d; `settings.html` identity section)
 - Partner investor list - linked investors with editable requirements (19); investors see their own requirements read-only
 - Deal catalogue - deal cards with price, yield, KPIs, and status badges; filters
-- Deal detail / investor appraisal - scannable key metrics and a prominent "Reserve for 72 hours" CTA; scenario tabs or cards from the structured analysis (17), falling back to `analysis_summary`
+- Deal detail / investor appraisal - scannable key metrics and a prominent "Reserve for 72 hours" CTA; the analysis summary, then scenario tabs or cards (17) with their prose (20) and a PDF download (20)
 - `/s/{slug}` - partner landing page, personal but on-brand; sets attribution cookie
 - Partner dashboard (the partner's home page, feature 12) - invite tools (link, QR, share) and recommended deals first, plus referred buyers and attributed deals; the fee summary waits for feature 11
 - Operator screens - deal management, direct share, re-analysis, publish/import
-
-> TODO: the exact scenario object (field names, types, units, required parts, allowed scenario kinds) is not defined in the plans; settle it in `/feature 17`.
 
 > TODO: route paths other than `/s/{slug}` are not named in the plans.
 
@@ -213,10 +213,7 @@ Clean, professional, investor-focused. Light theme by default with a dark-mode t
 - **Re-analysis is a "job" to scout-api** with no workers in MVP. Sync call, or async with a callback/poll? scout-api contract is not described.
 - **Attribution rules**: which partner wins if an investor touches several partners, and does the attribution cookie expire?
 - **Operator-invited investors** see all deals; can a partner later be attributed to them?
-- **Photo storage** (where uploaded deal photos live) is not specified.
 - **PD subtypes (feature 14) are only in the build plan.** `project-plan.md` sections 3 and 4 don't mention them yet; the decisions made in `/feature 14` (2026-12-20) are recorded in the data model above.
-- **Structured analysis (feature 17) is only in the build plan.** `project-plan.md` sections 3 and 4 still describe only an analysis summary and "Analysis versions".
-- **Scenario shape:** the plans name the parts of a scenario (metrics, inputs, assumptions, risks, comps) but not its fields, units or which parts are required. Who supplies it (agents, scout-api) defines the contract.
-- **Build order 15 before 17:** 17 says re-analysis returns the structured object, but re-analysis (15) is built first. Does 15 store plain text and 17 extend it, or should 17 move before 15?
-- **Which viewers see the full analysis:** every signed-in viewer of the deal, or only some roles?
-- **Existing deals:** do they stay on `analysis_summary` only, or is anything backfilled?
+- **Structured analysis and narrative/PDF (features 17, 20) are only in the build plan.** `project-plan.md` sections 3 and 4 still describe only an analysis summary and "Analysis versions".
+- **Feature 20 prose:** plain text or limited formatting (paragraphs, lists)? Required or optional per scenario, and what length limits?
+- **Feature 20 PDF:** who may download it (anyone who can see the deal?), what it contains beyond the analysis (title, price, photos, branding, partner details?), and which library generates it. The stack names no PDF tool, so this adds a dependency.

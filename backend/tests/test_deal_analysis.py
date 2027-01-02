@@ -14,6 +14,9 @@ def scenario(**overrides: object) -> dict:
         "assumptions": ["Shops sell for £450k"],
         "risks": ["GIA not yet known"],
         "comps": {"columns": ["Address", "Price"], "rows": [["29 The Mint", "£247,500"]]},
+        "narrative": "Strong rental demand.\n\nShops let quickly.",
+        "exit_logic": "Refinance at 75% LTV.",
+        "methodology": "Comparables from Land Registry.",
     }
     body.update(overrides)
     return body
@@ -26,7 +29,7 @@ def locs(data: dict) -> list[tuple]:
 
 
 def test_full_analysis_round_trips() -> None:
-    data = {"scenarios": [scenario(), scenario(name="Develop and keep")]}
+    data = {"scenarios": [scenario(), scenario(name="Develop and keep")], "notes": "Figures are indicative."}
     assert DealAnalysis.model_validate(data).model_dump() == data
 
 
@@ -37,8 +40,10 @@ def test_defaults_and_stripping() -> None:
     assert parsed.model_dump() == {
         "scenarios": [
             {"name": "Planning gain", "summary": "", "metrics": [{"label": "GDV", "value": "£4m"}],
-             "inputs": [], "assumptions": [], "risks": [], "comps": None}
-        ]
+             "inputs": [], "assumptions": [], "risks": [], "comps": None,
+             "narrative": "", "exit_logic": "", "methodology": ""}
+        ],
+        "notes": "",
     }
 
 
@@ -99,3 +104,31 @@ def test_values_must_be_strings() -> None:
     assert ("scenarios", 0, "metrics", 0, "value") in locs(
         {"scenarios": [scenario(metrics=[{"label": "GDV", "value": 4000000}])]}
     )
+
+
+def test_prose_keeps_inner_line_breaks_and_strips_ends() -> None:
+    parsed = DealAnalysis.model_validate(
+        {"scenarios": [scenario(narrative="  First.\n\nSecond.  ", exit_logic=" ", methodology="")], "notes": " N "}
+    )
+    assert parsed.scenarios[0].narrative == "First.\n\nSecond."
+    assert parsed.scenarios[0].exit_logic == ""
+    assert parsed.notes == "N"
+
+
+@pytest.mark.parametrize("field", ["narrative", "exit_logic", "methodology"])
+def test_prose_limit(field: str) -> None:
+    DealAnalysis.model_validate({"scenarios": [scenario(**{field: "x" * 5000})]})
+    assert ("scenarios", 0, field) in locs({"scenarios": [scenario(**{field: "x" * 5001})]})
+
+
+def test_notes_limit() -> None:
+    DealAnalysis.model_validate({"scenarios": [scenario()], "notes": "n" * 5000})
+    assert ("notes",) in locs({"scenarios": [scenario()], "notes": "n" * 5001})
+
+
+def test_stored_feature_17_analysis_reads_with_defaults() -> None:
+    old = {"scenarios": [{"name": "Old", "summary": "", "metrics": [], "inputs": [], "assumptions": [],
+                          "risks": [], "comps": None}]}
+    parsed = DealAnalysis.model_validate(old)
+    assert parsed.notes == ""
+    assert (parsed.scenarios[0].narrative, parsed.scenarios[0].exit_logic, parsed.scenarios[0].methodology) == ("", "", "")

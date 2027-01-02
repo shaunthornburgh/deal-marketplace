@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import type { AnalysisScenario } from '~/composables/useDeals'
 
-defineProps<{ scenario: AnalysisScenario, headingId: string, hasComps: boolean, withHeading?: boolean }>()
+const props = defineProps<{ scenario: AnalysisScenario, headingId: string, hasComps: boolean, withHeading?: boolean }>()
+
+const prose = computed(() => [
+  { key: 'narrative', label: 'Narrative', text: props.scenario.narrative },
+  { key: 'exit-logic', label: 'Exit logic', text: props.scenario.exit_logic },
+  { key: 'methodology', label: 'Methodology', text: props.scenario.methodology },
+])
 </script>
 
 <template>
@@ -29,6 +35,13 @@ defineProps<{ scenario: AnalysisScenario, headingId: string, hasComps: boolean, 
         </div>
       </dl>
     </section>
+
+    <template v-for="part in prose" :key="part.key">
+      <section v-if="part.text" :aria-labelledby="`${headingId}-${part.key}`">
+        <h4 :id="`${headingId}-${part.key}`" class="text-sm font-medium text-muted">{{ part.label }}</h4>
+        <p class="mt-2 whitespace-pre-line text-default">{{ part.text }}</p>
+      </section>
+    </template>
 
     <section v-if="scenario.assumptions.length" :aria-labelledby="`${headingId}-assumptions`">
       <h4 :id="`${headingId}-assumptions`" class="text-sm font-medium text-muted">Assumptions</h4>

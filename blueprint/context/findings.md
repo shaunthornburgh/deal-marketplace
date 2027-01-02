@@ -141,4 +141,20 @@
 **Found:** 2027-01-02 by /audit independent (scope: current; lenses: quality, security, performance, tests)
 **Why it matters:** The horizontally scrollable comps wrapper is a plain `<div>` with `tabindex="0"` and `aria-labelledby`. A `div` has the generic role, and ARIA 1.2 does not allow naming on generic elements, so axe reports it (`aria-prohibited-attr`). Screen readers may also drop the name, so keyboard users who tab to the scroll stop hear no label for it. The spec asks the section to keep the page's accessible heading pattern. P3 because the `<table>` still has its visually hidden caption and the section is labelled by its `h4`, so the content stays reachable and named.
 **Suggested fix:** Add `role="region"` to the wrapper so the existing `aria-labelledby` is valid. No current requirement is lost.
+**Resolution:** Re-examined 2027-01-02 by independent review of 46fd26e..bc849ec: still present, the wrapper is now frontend/app/components/DealScenario.vue:62 with `tabindex="0"` and `aria-labelledby` but no role. Still open at P3.
+
+### F-35 [P3] open - PNG and WebP photos are embedded at full resolution on every PDF request
+
+**File:** backend/app/analysis_pdf.py:99
+**Found:** 2027-01-02 by /audit independent (scope: current; lenses: quality, security, performance, tests)
+**Why it matters:** `_photo` scales only the drawn size (at most the page width by 8 cm). ReportLab still decodes a PNG or WebP photo and re-encodes its full pixel data into every PDF, and the spec builds one per request with no cache. A database-free probe showed a 12 MP photographic PNG (36 MB, above the 10 MB upload cap but the same scaling) took 5.2 s and gave a 45 MB PDF. The whole PDF is held in memory before it is sent. A 400 MP decompression-bomb PNG was safely skipped, because Pillow raises and the photo is logged and dropped. JPEG passes through without re-encoding, and uploads are capped at 10 MB, so the real cost is a few seconds and tens of MB per download of a deal with a large PNG or WebP first photo. That makes it P3.
+**Suggested fix:** Downscale the photo with Pillow to the needed print size (for example, at most about 1600 px on the long edge) and save it as JPEG before handing it to `Image`. Or accept it at current scale. No current requirement is lost.
+**Resolution:** Re-examined 2027-01-02 by independent review of 46fd26e..bc849ec: still present, `_photo` (backend/app/analysis_pdf.py:115-128) still passes the original bytes to `Image` and only scales the drawn size. Still open at P3.
+
+### F-36 [P3] open - Newline-heavy prose at the limits takes about 13 s of CPU per PDF download
+
+**File:** backend/app/analysis_pdf.py:92
+**Found:** 2027-01-02 by /audit independent (scope: current; lenses: quality, security, performance, tests)
+**Why it matters:** `_text` turns every `\n` into `<br/>`, and the spec relies on the field limits to bound the per-request work. A database-free probe of `build_analysis_pdf` with 10 scenarios whose name, summary, narrative, exit logic and methodology, plus the notes, are all `"x\n"` repeated to their limits (about 85,000 rendered lines) took 12.8 s and produced a 0.9 MB PDF of well over 1,000 pages. A fully maxed analysis with normal wrapped text took 2.5 s. The PDF is rebuilt on every request with no cache, in Starlette's shared threadpool (40 threads by default), so a handful of concurrent downloads of such a deal would delay other threadpool work such as photo reads. It needs pathological input from the API-key agent and a signed-in viewer, and nothing fails or leaks, so it is P3.
+**Suggested fix:** Accept it at current scale (the agent is trusted and prose is plain text), or cap the rendered line breaks per field (for example, collapse three or more consecutive newlines to two and limit each field to a few hundred lines) in the schema or in `_text`. No current requirement is lost if the cap sits well above real prose.
 **Resolution:**

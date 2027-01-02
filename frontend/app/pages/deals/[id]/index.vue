@@ -155,7 +155,7 @@ async function confirmDelete() {
         </UCard>
       </section>
 
-      <DealScenarios v-if="deal.analysis" :analysis="deal.analysis" class="mt-6" />
+      <DealScenarios v-if="deal.analysis" :analysis="deal.analysis" :deal-id="deal.id" class="mt-6" />
 
       <ReservationPanel :deal="deal" @changed="load" />
       <RecommendPanel v-if="isPartner && deal.status !== 'sold'" :deal-id="deal.id" />

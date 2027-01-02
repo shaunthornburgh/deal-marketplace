@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { AnalysisScenario, DealAnalysis } from '~/composables/useDeals'
 
-const props = defineProps<{ analysis: DealAnalysis }>()
+const props = defineProps<{ analysis: DealAnalysis, dealId: string }>()
+const { analysisPdfSrc } = useDeals()
 
 const tabs = computed(() =>
   props.analysis.scenarios.map((scenario, index) => ({ label: scenario.name, value: String(index), scenario })),
@@ -14,7 +15,18 @@ function hasComps(scenario: AnalysisScenario) {
 
 <template>
   <section aria-labelledby="scenarios-heading">
-    <h2 id="scenarios-heading" class="text-lg font-semibold text-highlighted">Scenarios</h2>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 id="scenarios-heading" class="text-lg font-semibold text-highlighted">Scenarios</h2>
+      <UButton
+        :to="analysisPdfSrc(dealId)"
+        external
+        download
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-file-down"
+        label="Download PDF"
+      />
+    </div>
 
     <UCard v-if="analysis.scenarios.length === 1" class="mt-3">
       <DealScenario :scenario="analysis.scenarios[0]!" heading-id="scenario-0" :has-comps="hasComps(analysis.scenarios[0]!)" with-heading />
@@ -27,5 +39,10 @@ function hasComps(scenario: AnalysisScenario) {
         </UCard>
       </template>
     </UTabs>
+
+    <section v-if="analysis.notes" aria-labelledby="analysis-notes-heading" class="mt-4">
+      <h3 id="analysis-notes-heading" class="text-sm font-medium text-muted">Notes</h3>
+      <p class="mt-2 whitespace-pre-line text-default">{{ analysis.notes }}</p>
+    </section>
   </section>
 </template>

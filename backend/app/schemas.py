@@ -166,12 +166,17 @@ class AnalysisScenario(BaseModel):
     assumptions: Annotated[list[_text(1, 500)], Field(max_length=30)] = []  # type: ignore[valid-type]
     risks: Annotated[list[_text(1, 500)], Field(max_length=30)] = []  # type: ignore[valid-type]
     comps: AnalysisComps | None = None
+    # Plain-text prose (feature 20); line breaks are kept, nothing else is interpreted.
+    narrative: _text(0, 5000) = ""  # type: ignore[valid-type]
+    exit_logic: _text(0, 5000) = ""  # type: ignore[valid-type]
+    methodology: _text(0, 5000) = ""  # type: ignore[valid-type]
 
     model_config = {"extra": "forbid"}
 
 
 class DealAnalysis(BaseModel):
     scenarios: Annotated[list[AnalysisScenario], Field(min_length=1, max_length=10)]
+    notes: _text(0, 5000) = ""  # type: ignore[valid-type]
 
     model_config = {"extra": "forbid"}
 

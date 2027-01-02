@@ -5,12 +5,13 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
+from app.analysis_pdf import build_analysis_pdf
 from app.db import get_session
 from app.deals import (
     IMAGE_EXTENSIONS,
@@ -26,6 +27,7 @@ from app.deps import get_current_user, require_roles
 from app.models import Deal, DealPhoto, DealStatus, Role, User
 from app.recommendations import recommendations_for
 from app.reservations import expire_due
+from app.security import now
 from app.schemas import (
     DealAnalysis,
     DealDetailOut,
@@ -292,6 +294,43 @@ async def upload_photo(
         raise
     return DealPhotoOut(
         id=photo.id, url=f"/deals/{deal_id}/photos/{photo.id}", content_type=content_type
+    )
+
+
+def _read_file(path: Path) -> bytes | None:
+    try:
+        return path.read_bytes()
+    except OSError:
+        return None
+
+
+@router.get("/{deal_id}/analysis.pdf", response_class=Response)
+async def get_analysis_pdf(
+    deal_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+) -> Response:
+    """Feature 20: the deal and its structured analysis as a PDF, built per request."""
+    deal = await get_visible_deal_or_404(db, deal_id, user)
+    if deal.analysis is None:
+        raise HTTPException(status_code=404, detail="analysis_not_found")
+    analysis = DealAnalysis.model_validate(deal.analysis)
+    photo = None
+    if deal.photos:
+        first = deal.photos[0]
+        data = await run_in_threadpool(_read_file, photo_path(deal.id, first.filename))
+        if data is None:
+            logger.error("Photo file missing for %s; analysis PDF built without it", first.id)
+        else:
+            photo = (data, first.content_type)
+    pdf = await run_in_threadpool(build_analysis_pdf, deal, analysis, photo, now())
+    return Response(
+        pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="deal-{deal.id}-analysis.pdf"',
+            "Cache-Control": "private, no-store",
+        },
     )
 
 

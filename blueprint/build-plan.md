@@ -41,6 +41,7 @@ Start with your first real slice of functionality.
 - [ ] 15. **Re-analysis workflow** — Operator updates price, marks “Needs re-analysis”, pushes to scout-api, receives updated analysis
 - [ ] 16. **Operator publish flow** — Push or import a qualified deal from the sourcing side
 - [x] 17. **Structured multi-scenario analysis** — Store and display analyst-produced scenario analysis (refurb and sell, planning gain and sell, develop and keep, etc.). Add `analysis` JSONB column on deals. Agent publish and re-analysis accept/return the structured analysis object. Deal detail / investor appraisal UI shows scenario tabs or cards with metrics, inputs, assumptions, risks and comps. Keep `analysis_summary` as fallback. No interactive sliders yet.
+- [x] 20. **Analysis narrative & PDF** — Extend the structured analysis with narrative, exit_logic and methodology fields per scenario (plus optional top-level notes). Deal page renders the prose under the scenario metrics. Marketplace generates a downloadable PDF on demand from the structured analysis + narrative. Agents populate the new fields; no agent-side PDF generation.
 
 ## Post-MVP
 

@@ -137,6 +137,10 @@ Agent push (the Grok bot agents publish deals in):
   Limits: 1-10 scenarios; `name` 1-100 chars, `summary` up to 2,000; up to 30 each of metrics, inputs
   (label 1-80, value 1-120 chars), assumptions and risks (1-500 chars each); comps up to 10 columns
   (1-40 chars) and 50 rows, each with exactly one cell per column (up to 200 chars).
+- Optional prose (feature 20), plain text with line breaks kept (no markdown or HTML): per scenario
+  `narrative`, `exit_logic` and `methodology`, plus top-level `notes` beside `scenarios`; each up to 5,000
+  chars. The deal page shows it, and `GET /deals/{id}/analysis.pdf` builds a PDF of the deal and its
+  analysis on demand for anyone who can see the deal (agents don't generate PDFs).
 - Answers 201 `{deal_id, url}`; 409 `duplicate_source_reference` with the existing `deal_id`;
   422 `photo_failed` with the failing `index`, `url` and `reason` (nothing is created).
 
