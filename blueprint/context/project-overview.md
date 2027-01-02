@@ -1,6 +1,6 @@
 # Deal Marketplace - Project Overview
 
-<!-- blueprint:source-hash 55bcf943535dbf25ff54426722301babd610f94c3f75100ed76e0fc97f9088c6 -->
+<!-- blueprint:source-hash 0043d20d0fbf12cc49ecdd73ff72b4eabc107a4d955249bb38b6679d642f00d6 -->
 
 > Invite-only marketplace where an operator publishes analysed UK development and residential property deals, partners sell them to their own investors with automatic attribution, and investors reserve deals with a 72-hour Stripe deposit.
 
@@ -52,6 +52,7 @@ All access is invite-only; there is no anonymous or self-serve tier.
 14. **PD subtypes** - Permitted Development stays the parent property type and gains a subtype: `shops-with-uppers`, `office-blocks` or `other-class-e`. Deals, schemas, validation, filters, partner criteria, investor requirements and the frontend all support setting and filtering by subtype, and existing PD deals are migrated (a default subtype or left empty; see Open questions).
 15. **Re-analysis workflow** - operator updates price, deal marked "Needs re-analysis", job sent to scout-api, updated analysis stored.
 16. **Operator publish flow** - a later operator import of deals from scout-api, separate from the agent push in 13.
+17. **Structured multi-scenario analysis** - store and show analyst-produced scenarios (refurb and sell, planning gain and sell, develop and keep, etc.) in a new `analysis` jsonb field on deals. The agent push (13) and re-analysis (15) accept and return the structured object. Deal detail / investor appraisal shows scenario tabs or cards with metrics, inputs, assumptions, risks and comps. `analysis_summary` stays as the fallback. No interactive sliders yet.
 
 ### Post-MVP
 
@@ -59,7 +60,7 @@ All access is invite-only; there is no anonymous or self-serve tier.
 22. **Email notifications** - reservation expiry, new matching deals, recommended deals (the email to a linked investor on Recommend shipped early, in feature 10).
 23. **Sourcer-uploaded deals** - sourcers propose their own candidates.
 
-> Renumbered 2026-12-08: re-analysis was 13, operator publish was 14, and post-MVP 21-23 were 15-17. Renumbered 2026-12-20: PD subtypes became 14, so re-analysis is now 15 and operator publish 16. Archived specs use the numbers current when they were written.
+> Renumbered 2026-12-08: re-analysis was 13, operator publish was 14, and post-MVP 21-23 were 15-17. Renumbered 2026-12-20: PD subtypes became 14, so re-analysis is now 15 and operator publish 16. Added 2027-01-02: ID 17 is now structured analysis; the earlier 17 (sourcer-uploaded deals, now 23) was never built or archived. Archived specs use the numbers current when they were written.
 
 ## Data model
 
@@ -90,7 +91,8 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 ### Deal
 
 - `id` (uuid), `title` (str), `price_pence` (int), `yield_pct` (decimal; nullable for agent-pushed deals from feature 13, which may omit it)
-- `photos` (list of URLs), `analysis_summary` (text) - current analysis
+- `photos` (list of URLs), `analysis_summary` (text) - current analysis; the plain-text fallback once feature 17 lands
+- `analysis` (jsonb, nullable; feature 17): structured analysis with a list of scenarios (e.g. refurb and sell, planning gain and sell, develop and keep), each with metrics, inputs, assumptions, risks and comps. Set by the agent push and re-analysis
 - `status` (enum: `available` | `reserved` | `sold`; plus a "needs re-analysis" flag from feature 15)
 - `property_type_tags` (list of str)
 - `outcode` (str); no coordinates
@@ -152,7 +154,7 @@ Derived from plan section 4. Money is stored as integer pence. Field-level detai
 ### AnalysisVersion
 
 - `deal_id` (fk Deal), `price_pence` (int) at time of request
-- `status` (requested | completed), `result` (json/text from scout-api), `created_at`
+- `status` (requested | completed), `result` (json/text from scout-api; the structured `analysis` object from feature 17), `created_at`
 
 ## Tech stack
 
@@ -173,15 +175,17 @@ Success fees on closed deals only. Operator direct sale: 2% of deal price. Partn
 
 Clean, professional, investor-focused. Light theme by default with a dark-mode toggle, lots of white space. Mobile-friendly for QR sharing at networking events.
 
-- **Visual direction (feature 7):** layout from the Stitch mockups in `blueprint/reference/` (`listings.html`, `appraisal.html`, `settings.html`); font and look from jv-hub; colours primary teal and neutral slate. Light theme by default with a colour-mode toggle for dark mode. Mockup content with no backing data (BMV, views/enquiries, compliance, appraisal financials, comparables, payouts, notification preferences, 2FA, account deactivation) is not built.
+- **Visual direction (feature 7):** layout from the Stitch mockups in `blueprint/reference/` (`listings.html`, `appraisal.html`, `settings.html`); font and look from jv-hub; colours primary teal and neutral slate. Light theme by default with a colour-mode toggle for dark mode. Mockup content with no backing data (BMV, views/enquiries, compliance, payouts, notification preferences, 2FA, account deactivation) is not built. Appraisal financials and comparables arrive with the structured analysis in feature 17.
 - App shell - left sidebar + sticky top bar; profile link in the account menu (feature 7)
 - Partner profile page - identity and partner-profile fields only (7d; `settings.html` identity section)
 - Partner investor list - linked investors with editable requirements (19); investors see their own requirements read-only
 - Deal catalogue - deal cards with price, yield, KPIs, and status badges; filters
-- Deal detail / investor appraisal - scannable key metrics and a prominent "Reserve for 72 hours" CTA
+- Deal detail / investor appraisal - scannable key metrics and a prominent "Reserve for 72 hours" CTA; scenario tabs or cards from the structured analysis (17), falling back to `analysis_summary`
 - `/s/{slug}` - partner landing page, personal but on-brand; sets attribution cookie
 - Partner dashboard (the partner's home page, feature 12) - invite tools (link, QR, share) and recommended deals first, plus referred buyers and attributed deals; the fee summary waits for feature 11
 - Operator screens - deal management, direct share, re-analysis, publish/import
+
+> TODO: the exact scenario object (field names, types, units, required parts, allowed scenario kinds) is not defined in the plans; settle it in `/feature 17`.
 
 > TODO: route paths other than `/s/{slug}` are not named in the plans.
 
@@ -201,7 +205,7 @@ Clean, professional, investor-focused. Light theme by default with a dark-mode t
 - **Empty investor requirements:** does an investor with no requirements set see all of their partner's matches (no narrowing), or nothing?
 - **Build order IDs:** features 18 and 19 are built after 7 and before 8. Their numbers are new IDs, not their position.
 - **Feature 7 still points at `prototypes/`:** the build-plan line says the Stitch mockups are in `prototypes/`, but they now live in `blueprint/reference/` (as 7a-7c say).
-- **Appraisal data:** the appraisal mockup shows financials and comparables the Deal model lacks. 7c uses existing fields only; richer analysis may arrive with re-analysis (feature 15).
+- **Appraisal data:** 7c used existing fields only. Financials and comparables now come from feature 17's structured analysis.
 - **Feature 1 includes scaffolding**, which is already done. Consider narrowing it to "Auth skeleton".
 - **"Public list" in feature 2** conflicts with invite-only access. Presumably means visible to signed-in users.
 - **Fees vs Sold status:** features 11 and 12 record and summarise fees, but marking a deal Sold only arrives with post-MVP feature 21. What triggers a FeeRecord in the MVP (operator marking a deal sold manually)?
@@ -211,3 +215,8 @@ Clean, professional, investor-focused. Light theme by default with a dark-mode t
 - **Operator-invited investors** see all deals; can a partner later be attributed to them?
 - **Photo storage** (where uploaded deal photos live) is not specified.
 - **PD subtypes (feature 14) are only in the build plan.** `project-plan.md` sections 3 and 4 don't mention them yet; the decisions made in `/feature 14` (2026-12-20) are recorded in the data model above.
+- **Structured analysis (feature 17) is only in the build plan.** `project-plan.md` sections 3 and 4 still describe only an analysis summary and "Analysis versions".
+- **Scenario shape:** the plans name the parts of a scenario (metrics, inputs, assumptions, risks, comps) but not its fields, units or which parts are required. Who supplies it (agents, scout-api) defines the contract.
+- **Build order 15 before 17:** 17 says re-analysis returns the structured object, but re-analysis (15) is built first. Does 15 store plain text and 17 extend it, or should 17 move before 15?
+- **Which viewers see the full analysis:** every signed-in viewer of the deal, or only some roles?
+- **Existing deals:** do they stay on `analysis_summary` only, or is anything backfilled?

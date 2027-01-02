@@ -135,6 +135,8 @@ class Deal(Base):
     # Null only for agent-pushed deals that sent no yield (feature 13).
     yield_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     analysis_summary: Mapped[str] = mapped_column(Text, server_default="")
+    # Structured multi-scenario analysis from agents (feature 17); DealAnalysis.model_dump() or null.
+    analysis: Mapped[dict | None] = mapped_column(JSONB)
     status: Mapped[DealStatus] = mapped_column(
         Enum(DealStatus, name="deal_status"), server_default=DealStatus.available.value
     )

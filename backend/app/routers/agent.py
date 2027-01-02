@@ -83,6 +83,7 @@ async def push_deal(payload: AgentDealIn, db: AsyncSession = Depends(get_session
         pd_subtype=payload.pd_subtype,
         outcode=payload.outcode,
         analysis_summary=payload.analysis_summary,
+        analysis=payload.analysis.model_dump() if payload.analysis is not None else None,
         source_reference=payload.source_reference,
         origin=DealOrigin.agent,
         created_by_id=None,

@@ -125,6 +125,18 @@ Agent push (the Grok bot agents publish deals in):
 - Optional `pd_subtype` for Permitted Development deals: `shops-with-uppers`, `office-blocks` or
   `other-class-e` (display names such as "Office blocks" also work). Sending it without Permitted
   Development is a 422.
+- Optional `analysis`: a structured multi-scenario analysis shown on the deal page. Values are display
+  strings the analyst formats (the app never calculates with them); unknown keys are a 422:
+
+  ```json
+  {"scenarios":[{"name":"Refurb and sell","summary":"...","metrics":[{"label":"Total net cost","value":"£2.77m"}],
+    "inputs":[{"label":"Build cost","value":"£170 / sq ft"}],"assumptions":["..."],"risks":["..."],
+    "comps":{"columns":["Address","Price"],"rows":[["29 The Mint","£247,500"]]}}]}
+  ```
+
+  Limits: 1-10 scenarios; `name` 1-100 chars, `summary` up to 2,000; up to 30 each of metrics, inputs
+  (label 1-80, value 1-120 chars), assumptions and risks (1-500 chars each); comps up to 10 columns
+  (1-40 chars) and 50 rows, each with exactly one cell per column (up to 200 chars).
 - Answers 201 `{deal_id, url}`; 409 `duplicate_source_reference` with the existing `deal_id`;
   422 `photo_failed` with the failing `index`, `url` and `reason` (nothing is created).
 

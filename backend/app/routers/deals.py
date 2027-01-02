@@ -27,6 +27,8 @@ from app.models import Deal, DealPhoto, DealStatus, Role, User
 from app.recommendations import recommendations_for
 from app.reservations import expire_due
 from app.schemas import (
+    DealAnalysis,
+    DealDetailOut,
     DealFilters,
     DealIn,
     DealOut,
@@ -129,16 +131,18 @@ async def list_deals(
     ]
 
 
-@router.get("/{deal_id}", response_model=DealOut)
+@router.get("/{deal_id}", response_model=DealDetailOut)
 async def get_deal(
     deal_id: uuid.UUID,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_session),
-) -> DealOut:
+) -> DealDetailOut:
     await expire_due(db)
     deal = await get_visible_deal_or_404(db, deal_id, user)
     recommended = await recommendations_for(db, user, [deal.id])
-    return to_deal_out(deal, user, recommended.get(deal.id))
+    out = to_deal_out(deal, user, recommended.get(deal.id))
+    analysis = DealAnalysis.model_validate(deal.analysis) if deal.analysis is not None else None
+    return DealDetailOut(**out.model_dump(), analysis=analysis)
 
 
 @router.post("", status_code=201, response_model=DealOut)

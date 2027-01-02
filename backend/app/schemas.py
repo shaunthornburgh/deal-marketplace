@@ -131,6 +131,51 @@ SourceRef = Annotated[
 PdSubtype = Literal[PD_SUBTYPES]  # type: ignore[valid-type]
 
 
+# Structured analysis (feature 17): label/value rows of display strings, formatted by the analyst.
+def _text(min_length: int, max_length: int):
+    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=min_length, max_length=max_length)]
+
+
+class AnalysisRow(BaseModel):
+    label: _text(1, 80)  # type: ignore[valid-type]
+    value: _text(1, 120)  # type: ignore[valid-type]
+
+    model_config = {"extra": "forbid"}
+
+
+class AnalysisComps(BaseModel):
+    columns: Annotated[list[_text(1, 40)], Field(min_length=1, max_length=10)]  # type: ignore[valid-type]
+    rows: Annotated[list[list[_text(0, 200)]], Field(max_length=50)] = []  # type: ignore[valid-type]
+
+    model_config = {"extra": "forbid"}
+
+    @model_validator(mode="after")
+    def _rectangular(self) -> Self:
+        width = len(self.columns)
+        for index, row in enumerate(self.rows):
+            if len(row) != width:
+                raise ValueError(f"comps row {index} has {len(row)} cells; expected {width}, one per column")
+        return self
+
+
+class AnalysisScenario(BaseModel):
+    name: _text(1, 100)  # type: ignore[valid-type]
+    summary: _text(0, 2000) = ""  # type: ignore[valid-type]
+    metrics: Annotated[list[AnalysisRow], Field(max_length=30)] = []
+    inputs: Annotated[list[AnalysisRow], Field(max_length=30)] = []
+    assumptions: Annotated[list[_text(1, 500)], Field(max_length=30)] = []  # type: ignore[valid-type]
+    risks: Annotated[list[_text(1, 500)], Field(max_length=30)] = []  # type: ignore[valid-type]
+    comps: AnalysisComps | None = None
+
+    model_config = {"extra": "forbid"}
+
+
+class DealAnalysis(BaseModel):
+    scenarios: Annotated[list[AnalysisScenario], Field(min_length=1, max_length=10)]
+
+    model_config = {"extra": "forbid"}
+
+
 def check_pd_subtype(tags: list[str], subtype: str | None, *, required: bool) -> str | None:
     """A PD subtype needs the Permitted Development tag; `required` makes PD deals need one (feature 14)."""
     has_pd = PERMITTED_DEVELOPMENT in tags
@@ -241,6 +286,12 @@ class DealOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     recommendation: DealRecommendationOut | None = None
+
+
+class DealDetailOut(DealOut):
+    """GET /deals/{id} only: the structured analysis stays out of list and write responses."""
+
+    analysis: DealAnalysis | None
 
 
 class DealFilters(BaseModel):
@@ -635,6 +686,7 @@ class AgentDealIn(BaseModel):
     photo_urls: Annotated[
         list[Annotated[str, StringConstraints(max_length=2000)]], Field(max_length=MAX_PHOTOS_PER_DEAL)
     ] = []
+    analysis: DealAnalysis | None = None
 
     model_config = {"extra": "forbid"}
 

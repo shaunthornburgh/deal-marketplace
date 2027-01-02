@@ -134,3 +134,11 @@
 **Why it matters:** The spec's Data / contracts section says an unknown agent `pd_subtype` is a 422. `test_agent_push_with_and_without_subtype` and the `AgentDealIn` unit tests (backend/tests/test_pd_subtypes.py:61) only send known values, display names and a subtype without PD. The operator-side patch tests cover a title-only save of a subtype-less PD deal, but not `PATCH {"pd_subtype": null}` on a PD deal that already has a subtype. The code handles both correctly by reading: the `Literal[PD_SUBTYPES]` type rejects unknown values after `_slug` (backend/app/schemas.py:631), and `update_deal` re-checks the merged deal with `required=True` (backend/app/routers/deals.py:173). But a regression that loosened the agent field to `str`, or skipped the merged check when `pd_subtype` is sent, would pass the suite. This is a coverage gap, not a defect.
 **Suggested fix:** Add `pd_subtype="castles"` to the agent test (expect a 422 on `pd_subtype` and no deal created), and a patch of `{"pd_subtype": null}` on a subtyped PD deal (expect a 422 on `pd_subtype` and the stored subtype unchanged). No current requirement is lost.
 **Resolution:**
+
+### F-33 [P3] open - Comps scroll container is named with aria-labelledby on a role-less div
+
+**File:** frontend/app/components/DealScenario.vue:49
+**Found:** 2027-01-02 by /audit independent (scope: current; lenses: quality, security, performance, tests)
+**Why it matters:** The horizontally scrollable comps wrapper is a plain `<div>` with `tabindex="0"` and `aria-labelledby`. A `div` has the generic role, and ARIA 1.2 does not allow naming on generic elements, so axe reports it (`aria-prohibited-attr`). Screen readers may also drop the name, so keyboard users who tab to the scroll stop hear no label for it. The spec asks the section to keep the page's accessible heading pattern. P3 because the `<table>` still has its visually hidden caption and the section is labelled by its `h4`, so the content stays reachable and named.
+**Suggested fix:** Add `role="region"` to the wrapper so the existing `aria-labelledby` is valid. No current requirement is lost.
+**Resolution:**

@@ -91,6 +91,31 @@ export interface Deal {
   updated_at: string
 }
 
+// Structured analysis (feature 17): display strings written by the analyst; never calculated with.
+export interface AnalysisRow {
+  label: string
+  value: string
+}
+
+export interface AnalysisScenario {
+  name: string
+  summary: string
+  metrics: AnalysisRow[]
+  inputs: AnalysisRow[]
+  assumptions: string[]
+  risks: string[]
+  comps: { columns: string[], rows: string[][] } | null
+}
+
+export interface DealAnalysis {
+  scenarios: AnalysisScenario[]
+}
+
+// GET /deals/{id} only; list and write responses have no `analysis`.
+export interface DealDetail extends Deal {
+  analysis: DealAnalysis | null
+}
+
 export interface DealInput {
   title: string
   price_pence: number
@@ -141,7 +166,7 @@ export function useDeals() {
   return {
     photoSrc: (photo: DealPhoto) => `${apiBase}${photo.url}`,
     list: (query: DealQuery) => api<Deal[]>('/deals', { query }),
-    get: (id: string) => api<Deal>(`/deals/${encodeURIComponent(id)}`),
+    get: (id: string) => api<DealDetail>(`/deals/${encodeURIComponent(id)}`),
     create: (body: DealInput) => api<Deal>('/deals', { method: 'POST', body }),
     update: (id: string, body: DealInput) =>
       api<Deal>(`/deals/${encodeURIComponent(id)}`, { method: 'PATCH', body }),

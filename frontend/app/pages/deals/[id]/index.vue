@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { STATUS_BADGES, formatPrice, typeBadgeLabel, type Deal } from '~/composables/useDeals'
+import { STATUS_BADGES, formatPrice, typeBadgeLabel, type DealDetail } from '~/composables/useDeals'
 
 const route = useRoute()
 const { user } = useAuth()
@@ -8,7 +8,7 @@ const isOperator = computed(() => user.value?.role === 'operator')
 const isPartner = computed(() => user.value?.role === 'partner')
 const id = String(route.params.id)
 
-const deal = ref<Deal | null>(null)
+const deal = ref<DealDetail | null>(null)
 const state = ref<'loading' | 'ready' | 'not-found' | 'error'>('loading')
 const confirming = ref(false)
 const deleting = ref(false)
@@ -154,6 +154,8 @@ async function confirmDelete() {
           </dl>
         </UCard>
       </section>
+
+      <DealScenarios v-if="deal.analysis" :analysis="deal.analysis" class="mt-6" />
 
       <ReservationPanel :deal="deal" @changed="load" />
       <RecommendPanel v-if="isPartner && deal.status !== 'sold'" :deal-id="deal.id" />
